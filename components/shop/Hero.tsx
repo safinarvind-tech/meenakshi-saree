@@ -16,7 +16,7 @@ const DEFAULT = {
 const HEIGHT = "h-[min(78svh,600px)] min-h-[440px] lg:h-[640px]";
 
 export function HeroSkeleton() {
-  return <div className={`${HEIGHT} bg-navy`} />;
+  return <div className={`${HEIGHT} bg-plum`} />;
 }
 
 /** The single homepage banner. Set in the admin (Banners); falls back to the standard one. */
@@ -48,15 +48,15 @@ export async function Hero() {
   }
 
   return (
-    <section className={`relative overflow-hidden bg-navy ${HEIGHT}`}>
+    <section className={`relative overflow-hidden bg-plum ${HEIGHT}`}>
       {picture}
       {/* Darkens the photo behind the text so it stays readable */}
-      <div aria-hidden className="absolute inset-0 bg-linear-to-t from-[#0b1438]/90 via-[#0b1438]/40 to-transparent md:bg-linear-to-r md:from-[#0b1438]/90 md:via-[#0b1438]/45 md:via-45% md:to-75%" />
+      <div aria-hidden className="absolute inset-0 bg-linear-to-t from-[#1f0a1e]/90 via-[#1f0a1e]/40 to-transparent md:bg-linear-to-r md:from-[#1f0a1e]/90 md:via-[#1f0a1e]/45 md:via-45% md:to-75%" />
       <div className="relative mx-auto flex h-full max-w-[1360px] flex-col justify-end px-5 pb-10 text-white sm:px-8 md:justify-center md:pb-0 lg:px-10">
         <h1 className="h-display max-w-[620px] text-white! text-3xl leading-tight text-balance sm:text-5xl lg:text-7xl">{b.title}</h1>
         {b.subtitle && <p className="mt-4 max-w-[460px] text-[17px] leading-relaxed text-white/90 sm:mt-6 sm:text-lg">{b.subtitle}</p>}
         {b.buttonText && (
-          <Link href={b.link} className="btn mt-6 self-start bg-gold-light text-navy hover:bg-white sm:mt-8">
+          <Link href={b.link} className="btn mt-6 self-start bg-gold-light text-plum hover:bg-white sm:mt-8">
             {b.buttonText} <ArrowRight className="size-4" />
           </Link>
         )}

@@ -64,13 +64,13 @@ export function AddToBag({ product }: Props) {
   return (
     <div className="space-y-6">
       <fieldset>
-        <legend className="mb-3 font-serif text-lg text-navy">Blouse</legend>
+        <legend className="mb-3 font-serif text-lg text-plum">Blouse</legend>
         <div className="grid gap-2">
           {BLOUSE_KEYS.map((k) => (
             <label
               key={k}
               className={`flex cursor-pointer items-center justify-between rounded-2xl border px-4 py-3 transition ${
-                blouse === k ? "border-navy bg-white" : "border-line hover:border-ink/40"
+                blouse === k ? "border-plum bg-white" : "border-line hover:border-ink/40"
               }`}
             >
               <span className="flex items-center gap-3">
@@ -83,7 +83,7 @@ export function AddToBag({ product }: Props) {
                     setBlouse(k);
                     setAdded(false);
                   }}
-                  className="accent-navy"
+                  className="accent-plum"
                 />
                 {BLOUSE_OPTIONS[k].label}
               </span>
@@ -97,16 +97,16 @@ export function AddToBag({ product }: Props) {
       </fieldset>
 
       <fieldset>
-        <legend className="mb-3 font-serif text-lg text-navy">Add-ons</legend>
+        <legend className="mb-3 font-serif text-lg text-plum">Add-ons</legend>
         <div className="flex flex-wrap gap-2">
           {ADD_ON_KEYS.map((a) => (
             <label
               key={a}
               className={`flex cursor-pointer items-center gap-2 rounded-lg border px-4 py-2.5 text-base transition ${
-                addOns.includes(a) ? "border-navy bg-white" : "border-line"
+                addOns.includes(a) ? "border-plum bg-white" : "border-line"
               }`}
             >
-              <input type="checkbox" checked={addOns.includes(a)} onChange={() => toggleAddOn(a)} className="accent-navy" />
+              <input type="checkbox" checked={addOns.includes(a)} onChange={() => toggleAddOn(a)} className="accent-plum" />
               {ADD_ONS[a].label} <span className="text-muted">+ {formatINR(ADD_ONS[a].price)}</span>
             </label>
           ))}

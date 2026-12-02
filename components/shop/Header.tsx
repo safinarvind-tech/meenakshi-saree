@@ -48,12 +48,12 @@ function NavLinks(props: LinksProps) {
 
 function SearchBox({ id, className }: { id: string; className: string }) {
   return (
-    <form action="/shop" role="search" className={`border border-line focus-within:border-navy ${className}`}>
+    <form action="/shop" role="search" className={`border border-line focus-within:border-plum ${className}`}>
       <label htmlFor={id} className="sr-only">
         Search sarees
       </label>
       <input id={id} name="q" type="search" enterKeyHint="search" placeholder="Search sarees" className="h-11 min-w-0 flex-1 bg-white px-3 text-base text-ink outline-none" />
-      <button aria-label="Search" className="grid w-11 shrink-0 cursor-pointer place-items-center text-navy">
+      <button aria-label="Search" className="grid w-11 shrink-0 cursor-pointer place-items-center text-plum">
         <Search className="size-[18px]" strokeWidth={1.8} />
       </button>
     </form>
@@ -80,7 +80,7 @@ export function Header() {
 
   return (
     <header className="sticky top-0 z-40">
-      <div className="relative z-10 bg-navy text-white pt-[env(safe-area-inset-top)]">
+      <div className="relative z-10 bg-plum text-white pt-[env(safe-area-inset-top)]">
       <div className="mx-auto flex max-w-[1360px] items-center justify-between gap-2 px-4 py-2 sm:px-6 lg:px-10">
         <Link href="/" className="flex min-w-0 items-center gap-2.5 sm:gap-3" onClick={() => setOpen(false)}>
           <Logo />
@@ -96,7 +96,7 @@ export function Header() {
             <ShoppingBag className="size-[18px]" strokeWidth={1.6} />
             <span className="hidden sm:inline">Bag · {count}</span>
             {count > 0 && (
-              <span className="absolute -top-1 -right-1 grid size-5 place-items-center rounded-full bg-white text-[12px] font-semibold text-navy sm:hidden">
+              <span className="absolute -top-1 -right-1 grid size-5 place-items-center rounded-full bg-white text-xs font-semibold text-plum sm:hidden">
                 {count}
               </span>
             )}

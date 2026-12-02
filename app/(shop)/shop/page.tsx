@@ -102,12 +102,12 @@ async function ShopContent({ searchParams }: { searchParams: Promise<SP> }) {
           <input type="checkbox" id="filters-toggle" className="peer sr-only" />
           <label
             htmlFor="filters-toggle"
-            className="flex cursor-pointer items-center justify-between rounded-lg border border-line bg-white px-5 py-3 text-base peer-checked:[&>svg:last-child]:rotate-180 peer-focus-visible:ring-2 peer-focus-visible:ring-navy lg:hidden"
+            className="flex cursor-pointer items-center justify-between rounded-lg border border-line bg-white px-5 py-3 text-base peer-checked:[&>svg:last-child]:rotate-180 peer-focus-visible:ring-2 peer-focus-visible:ring-plum lg:hidden"
           >
             <SlidersHorizontal className="size-[18px]" strokeWidth={1.6} />
             <span className="mr-auto ml-3">
               Filters &amp; sort
-              {activeFilters > 0 && <span className="ml-2 rounded-full bg-navy px-2 py-0.5 text-xs text-white">{activeFilters}</span>}
+              {activeFilters > 0 && <span className="ml-2 rounded-full bg-plum px-2 py-0.5 text-xs text-white">{activeFilters}</span>}
             </span>
             <ChevronDown className="size-4 transition-transform" />
           </label>
@@ -160,7 +160,7 @@ async function ShopContent({ searchParams }: { searchParams: Promise<SP> }) {
               </div>
             )}
             <label className="flex items-center gap-2.5 text-base">
-              <input type="checkbox" name="stock" value="1" defaultChecked={f.inStock} className="size-4 accent-navy" />
+              <input type="checkbox" name="stock" value="1" defaultChecked={f.inStock} className="size-4 accent-plum" />
               In stock only
             </label>
             <div className="flex gap-2">
@@ -209,7 +209,7 @@ function Pill({ href, active, children }: { href: string; active: boolean; child
       href={href}
       aria-current={active ? "page" : undefined}
       className={`shrink-0 rounded-lg border px-4 py-2 text-base whitespace-nowrap transition-colors sm:px-5 sm:py-2.5 ${
-        active ? "border-navy bg-navy text-white" : "border-line bg-white hover:border-ink"
+        active ? "border-plum bg-plum text-white" : "border-line bg-white hover:border-ink"
       }`}
     >
       {children}

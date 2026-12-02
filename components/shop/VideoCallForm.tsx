@@ -12,7 +12,7 @@ export function VideoCallForm({ minDate }: { minDate: string }) {
   if (state.ok) {
     return (
       <div className="rounded-2xl bg-white p-6 text-center sm:p-10">
-        <CheckCircle2 className="mx-auto size-12 text-navy" strokeWidth={1.4} />
+        <CheckCircle2 className="mx-auto size-12 text-plum" strokeWidth={1.4} />
         <p className="mt-4 font-serif text-2xl">{state.message}</p>
       </div>
     );

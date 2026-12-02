@@ -50,7 +50,7 @@ async function Dashboard() {
       <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         {stats.map(({ label, value, sub, icon: Icon, href }) => (
           <Link key={label} href={href} className="min-w-0 rounded-2xl bg-white p-4 transition-shadow hover:shadow-md sm:p-5">
-            <div className="flex items-center justify-between gap-2 text-[13px] text-muted sm:text-sm">
+            <div className="flex items-center justify-between gap-2 text-xs text-muted sm:text-sm">
               {label} <Icon className="size-5 shrink-0 text-gold" strokeWidth={1.6} />
             </div>
             <p className="mt-2 truncate text-2xl font-semibold sm:mt-3 sm:text-3xl">{value}</p>
@@ -63,7 +63,7 @@ async function Dashboard() {
         <Card>
           <div className="mb-4 flex items-center justify-between">
             <h2 className="font-serif text-xl">Recent orders</h2>
-            <Link href="/admin/orders" className="text-sm text-muted hover:text-ink">View all →</Link>
+            <Link href="/admin/orders" className="py-2.5 text-sm text-muted hover:text-ink">View all →</Link>
           </div>
           {recent.length === 0 ? (
             <p className="py-8 text-center text-muted">No orders yet. They&apos;ll appear here as soon as customers check out.</p>
@@ -92,10 +92,10 @@ async function Dashboard() {
           {lowStock.length === 0 ? (
             <p className="text-sm text-muted">All active sarees have stock.</p>
           ) : (
-            <ul className="space-y-2.5 text-sm">
+            <ul className="text-sm">
               {lowStock.map((p) => (
-                <li key={p.id} className="flex justify-between gap-3">
-                  <Link href={`/admin/products/${p.id}`} className="hover:underline">{p.name}</Link>
+                <li key={p.id} className="flex items-center justify-between gap-3">
+                  <Link href={`/admin/products/${p.id}`} className="py-2.5 hover:underline">{p.name}</Link>
                   <span className={p.stock === 0 ? "text-danger" : "text-muted"}>{p.stock === 0 ? "Sold out" : `${p.stock} left`}</span>
                 </li>
               ))}

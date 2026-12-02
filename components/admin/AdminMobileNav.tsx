@@ -59,11 +59,11 @@ function Bar({ pathname }: { pathname?: string }) {
               isActive(pathname, href) ? "bg-soft font-medium" : "active:bg-mist"
             }`}
           >
-            <Icon className="size-5 text-navy" strokeWidth={1.6} /> {label}
+            <Icon className="size-5 text-plum" strokeWidth={1.6} /> {label}
           </Link>
         ))}
         <Link href="/" target="_blank" className="flex items-center gap-3 rounded-2xl px-4 py-3.5 text-base active:bg-mist">
-          <ExternalLink className="size-5 text-navy" strokeWidth={1.6} /> View store
+          <ExternalLink className="size-5 text-plum" strokeWidth={1.6} /> View store
         </Link>
         <form action={logout} className="border-t border-line mt-1 pt-1">
           <button className="flex w-full items-center gap-3 rounded-2xl px-4 py-3.5 text-base text-danger active:bg-mist">
@@ -73,7 +73,7 @@ function Bar({ pathname }: { pathname?: string }) {
       </div>
 
       <nav
-        className="fixed inset-x-0 bottom-0 z-50 border-t border-white/10 bg-navy pb-[env(safe-area-inset-bottom)] text-paper lg:hidden"
+        className="fixed inset-x-0 bottom-0 z-50 border-t border-white/10 bg-plum pb-[env(safe-area-inset-bottom)] text-paper lg:hidden"
         aria-label="Admin"
       >
         <div className="grid grid-cols-5">
@@ -84,7 +84,7 @@ function Bar({ pathname }: { pathname?: string }) {
                 key={href}
                 href={href}
                 onClick={() => setOpen(false)}
-                className={`flex flex-col items-center gap-1 py-2.5 text-[11px] ${active ? "text-white" : "text-paper/60"}`}
+                className={`flex flex-col items-center gap-1 py-2.5 text-xs ${active ? "text-white" : "text-paper/60"}`}
               >
                 <span className={`rounded-full px-4 py-1 transition-colors ${active ? "bg-white/15" : ""}`}>
                   <Icon className="size-5" strokeWidth={1.7} />
@@ -96,7 +96,7 @@ function Bar({ pathname }: { pathname?: string }) {
           <button
             onClick={() => setOpen((o) => !o)}
             aria-expanded={open}
-            className={`flex flex-col items-center gap-1 py-2.5 text-[11px] ${open || moreActive ? "text-white" : "text-paper/60"}`}
+            className={`flex flex-col items-center gap-1 py-2.5 text-xs ${open || moreActive ? "text-white" : "text-paper/60"}`}
           >
             <span className={`rounded-full px-4 py-1 transition-colors ${open || moreActive ? "bg-white/15" : ""}`}>
               {open ? <X className="size-5" strokeWidth={1.7} /> : <Menu className="size-5" strokeWidth={1.7} />}

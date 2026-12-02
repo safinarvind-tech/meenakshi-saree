@@ -59,7 +59,7 @@ async function Coupons() {
                 </span>
               </span>
               <form action={toggleCoupon.bind(null, c.id)} className="shrink-0">
-                <button className={`rounded-full px-3 py-1.5 text-xs font-medium ${c.active ? "bg-emerald-100 text-emerald-800" : "bg-stone-200 text-stone-600"}`}>
+                <button className={`rounded-full px-3 py-3 text-xs font-medium ${c.active ? "bg-emerald-100 text-emerald-800" : "bg-stone-200 text-stone-600"}`}>
                   {c.active ? "Active · turn off" : "Off · turn on"}
                 </button>
               </form>

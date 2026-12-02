@@ -11,7 +11,7 @@ export const metadata: Metadata = { title: { default: "Admin", template: "%s · 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex min-h-screen bg-mist">
-      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col bg-navy p-5 text-paper lg:flex">
+      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col bg-plum p-5 text-paper lg:flex">
         <div className="mb-8 px-2">
           <Logo small />
           <p className="mt-2 text-sm text-gold-light">Admin</p>
@@ -24,7 +24,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         </div>
       </aside>
       <div className="min-w-0 flex-1">
-        <header className="sticky top-0 z-30 flex items-center gap-3 bg-navy/95 px-4 pt-[max(12px,env(safe-area-inset-top))] pb-3 text-paper backdrop-blur lg:hidden">
+        <header className="sticky top-0 z-30 flex items-center gap-3 bg-plum/95 px-4 pt-[max(12px,env(safe-area-inset-top))] pb-3 text-paper backdrop-blur lg:hidden">
           <Link href="/admin" className="flex items-center gap-2.5">
             <Logo small />
           </Link>

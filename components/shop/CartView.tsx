@@ -43,7 +43,7 @@ export function CartView() {
                 <Link href={`/product/${item.slug}`} className="font-serif text-lg leading-snug hover:underline sm:text-xl">
                   {item.name}
                 </Link>
-                <button type="button" onClick={() => remove(item.key)} className="h-fit text-muted hover:text-danger" aria-label={`Remove ${item.name}`}>
+                <button type="button" onClick={() => remove(item.key)} className="-mt-2 -mr-2 grid size-11 shrink-0 place-items-center text-muted hover:text-danger" aria-label={`Remove ${item.name}`}>
                   <Trash2 className="size-5" strokeWidth={1.5} />
                 </button>
               </div>
@@ -53,13 +53,13 @@ export function CartView() {
               </p>
               <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-3">
                 <div className="flex items-center rounded-full border border-line">
-                  <button type="button" className="grid size-9 place-items-center" onClick={() => setQuantity(item.key, item.quantity - 1)} aria-label="Decrease quantity" disabled={item.quantity <= 1}>
+                  <button type="button" className="grid size-11 place-items-center" onClick={() => setQuantity(item.key, item.quantity - 1)} aria-label="Decrease quantity" disabled={item.quantity <= 1}>
                     <Minus className="size-4" />
                   </button>
                   <span className="w-8 text-center" aria-live="polite">
                     {item.quantity}
                   </span>
-                  <button type="button" className="grid size-9 place-items-center disabled:opacity-30" onClick={() => setQuantity(item.key, item.quantity + 1)} aria-label="Increase quantity" disabled={item.quantity >= item.maxQuantity}>
+                  <button type="button" className="grid size-11 place-items-center disabled:opacity-30" onClick={() => setQuantity(item.key, item.quantity + 1)} aria-label="Increase quantity" disabled={item.quantity >= item.maxQuantity}>
                     <Plus className="size-4" />
                   </button>
                 </div>
@@ -91,7 +91,7 @@ export function CartView() {
         <Link href="/checkout" className="btn-primary mt-6 w-full py-4 text-base">
           Checkout
         </Link>
-        <Link href="/shop" className="mt-3 block text-center text-sm text-muted hover:text-ink">
+        <Link href="/shop" className="mt-3 block text-center text-sm text-muted hover:text-ink py-3">
           Continue shopping
         </Link>
       </aside>

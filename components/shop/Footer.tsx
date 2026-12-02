@@ -40,7 +40,7 @@ const COLUMNS = [
 
 export function Footer() {
   return (
-    <footer className="mt-16 bg-navy text-white sm:mt-24">
+    <footer className="mt-16 bg-plum text-white sm:mt-24">
       <div className="saree-border" aria-hidden />
       <div className="wrap pt-12 pb-[max(32px,env(safe-area-inset-bottom))]">
       <div className="grid grid-cols-2 gap-x-6 gap-y-10 sm:grid-cols-3 lg:grid-cols-[1.6fr_1fr_1fr_1fr] lg:gap-12">
@@ -50,11 +50,11 @@ export function Footer() {
         </div>
         {COLUMNS.map((col) => (
           <div key={col.title} className="min-w-0">
-            <h3 className="mb-4 font-serif text-lg text-gold-light">{col.title}</h3>
-            <ul className="space-y-2.5">
+            <h3 className="mb-2 font-serif text-lg text-gold-light">{col.title}</h3>
+            <ul>
               {col.links.map((l) => (
                 <li key={l.href}>
-                  <Link href={l.href} className="text-base text-white/85 hover:text-white hover:underline">
+                  <Link href={l.href} className="inline-block py-2 text-base text-white/85 hover:text-white hover:underline">
                     {l.label}
                   </Link>
                 </li>

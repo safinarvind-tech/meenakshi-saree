@@ -65,7 +65,7 @@ export function CheckoutForm({ states, onlineEnabled }: { states: readonly strin
       description: "Silk saree order",
       image: "/brand/logo.png",
       prefill: { name: rz.name, contact: rz.phone, email: rz.email },
-      theme: { color: "#14235A" },
+      theme: { color: "#3a1638" },
       handler: async (res) => {
         const r = await fetch("/api/razorpay/verify", {
           method: "POST",
@@ -184,7 +184,7 @@ export function CheckoutForm({ states, onlineEnabled }: { states: readonly strin
             <li key={i.key} className="flex gap-3">
               <span className="relative h-20 w-16 shrink-0 overflow-hidden rounded-xl bg-soft">
                 {i.image && <Image src={i.image} alt="" fill sizes="64px" className="object-cover object-top" />}
-                <span className="absolute -top-0 -right-0 grid size-5 place-items-center rounded-bl-lg bg-ink text-[11px] text-white">{i.quantity}</span>
+                <span className="absolute -top-0 -right-0 grid size-5 place-items-center rounded-bl-lg bg-ink text-xs text-white">{i.quantity}</span>
               </span>
               <span className="flex-1 text-sm leading-snug">{i.name}</span>
               <span className="text-sm">{formatINR(i.unitPrice * i.quantity)}</span>
@@ -204,7 +204,7 @@ export function CheckoutForm({ states, onlineEnabled }: { states: readonly strin
           </div>
           {appliedCoupon && quote.couponError && <p className="mt-2 text-sm text-danger">{quote.couponError}</p>}
           {appliedCoupon && !quote.couponError && quote.discount ? (
-            <p className="mt-2 text-sm text-navy">
+            <p className="mt-2 text-sm text-plum">
               “{appliedCoupon}” applied.{" "}
               <button type="button" className="underline" onClick={() => { setAppliedCoupon(""); setCoupon(""); }}>
                 Remove
@@ -262,8 +262,8 @@ function Field({ label, name, error, className = "", children }: { label: string
 
 function PayOption({ value, title, text, defaultChecked }: { value: string; title: string; text: string; defaultChecked?: boolean }) {
   return (
-    <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-line p-4 has-checked:border-navy has-checked:bg-mist">
-      <input type="radio" name="payment" value={value} defaultChecked={defaultChecked} className="mt-1 accent-navy" />
+    <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-line p-4 has-checked:border-plum has-checked:bg-mist">
+      <input type="radio" name="payment" value={value} defaultChecked={defaultChecked} className="mt-1 accent-plum" />
       <span>
         <span className="block font-medium">{title}</span>
         <span className="text-sm text-muted">{text}</span>

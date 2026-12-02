@@ -47,7 +47,7 @@ export function Gallery({ images, name }: { images: Img[]; name: string }) {
           ))}
         </div>
         {hasThumbs && (
-          <div className="absolute inset-x-0 bottom-4 flex justify-center gap-1.5">
+          <div className="absolute inset-x-0 bottom-0 flex justify-center">
             {images.map((img, i) => (
               <button
                 key={img.id}
@@ -55,8 +55,10 @@ export function Gallery({ images, name }: { images: Img[]; name: string }) {
                 onClick={() => goTo(i)}
                 aria-label={`Show photo ${i + 1}`}
                 aria-current={i === active}
-                className={`h-2 rounded-full bg-white shadow transition-all ${i === active ? "w-6" : "w-2 opacity-60"}`}
-              />
+                className="grid size-11 place-items-center"
+              >
+                <span className={`h-2 rounded-full bg-white shadow transition-all ${i === active ? "w-6" : "w-2 opacity-60"}`} />
+              </button>
             ))}
           </div>
         )}
@@ -74,7 +76,7 @@ export function Gallery({ images, name }: { images: Img[]; name: string }) {
                 aria-label={`Show photo ${i + 1}`}
                 aria-current={i === active}
                 className={`relative h-24 w-20 shrink-0 overflow-hidden rounded-2xl border-2 transition ${
-                  i === active ? "border-navy" : "border-transparent opacity-70 hover:opacity-100"
+                  i === active ? "border-plum" : "border-transparent opacity-70 hover:opacity-100"
                 }`}
               >
                 <Image src={img.url} alt="" fill sizes="80px" className="object-cover object-top" />

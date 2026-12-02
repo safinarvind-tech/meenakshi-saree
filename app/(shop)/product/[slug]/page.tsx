@@ -65,14 +65,14 @@ async function ProductContent({ params }: { params: Promise<{ slug: string }> })
 
   return (
     <>
-      <nav className="mb-4 truncate text-sm text-muted sm:mb-6" aria-label="Breadcrumb">
-        <Link href="/shop" className="hover:text-ink">
+      <nav className="mb-2 truncate text-sm text-muted sm:mb-6" aria-label="Breadcrumb">
+        <Link href="/shop" className="inline-block py-2.5 hover:text-ink">
           Shop
         </Link>
         {product.category && (
           <>
             {" / "}
-            <Link href={`/shop?category=${product.category.slug}`} className="hover:text-ink">
+            <Link href={`/shop?category=${product.category.slug}`} className="inline-block py-2.5 hover:text-ink">
               {product.category.name}
             </Link>
           </>
@@ -85,7 +85,7 @@ async function ProductContent({ params }: { params: Promise<{ slug: string }> })
         <Gallery images={product.images} name={product.name} />
 
         <div>
-          {product.badge && <span className="rounded-full bg-navy px-3 py-1.5 text-xs text-white">{product.badge}</span>}
+          {product.badge && <span className="rounded-full bg-plum px-3 py-1.5 text-xs text-white">{product.badge}</span>}
           <h1 className="h-display mt-3 text-3xl leading-tight sm:mt-4 sm:text-4xl">{product.name}</h1>
           <div className="mt-4 flex flex-wrap items-baseline gap-x-3 gap-y-1 sm:mt-5">
             <span className="text-3xl font-medium">{formatINR(product.price)}</span>

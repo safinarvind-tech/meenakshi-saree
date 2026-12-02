@@ -33,7 +33,7 @@ async function OrderDetails({ params }: { params: Promise<{ id: string }> }) {
   return (
     <div className="rounded-2xl bg-white p-6 sm:p-10">
       <div className="text-center">
-        {awaitingOnline ? <Clock className="mx-auto size-12 text-gold" strokeWidth={1.4} /> : <CheckCircle2 className="mx-auto size-12 text-navy" strokeWidth={1.4} />}
+        {awaitingOnline ? <Clock className="mx-auto size-12 text-gold" strokeWidth={1.4} /> : <CheckCircle2 className="mx-auto size-12 text-plum" strokeWidth={1.4} />}
         <h1 className="h-display mt-4 text-3xl sm:text-4xl">
           {order.status === "CANCELLED" ? "Order cancelled" : awaitingOnline ? "Awaiting payment" : <>Thank you, {order.name.split(" ")[0]}</>}
         </h1>

@@ -65,7 +65,7 @@ export function ProductForm({ product, categories, action }: Props) {
           </F>
           <F label="Silk Mark ID" name="silkMarkId"><input id="silkMarkId" name="silkMarkId" defaultValue={product?.silkMarkId ?? ""} className="field" /></F>
           <label className="flex items-center gap-2.5 text-base sm:col-span-2">
-            <input type="checkbox" name="blouseIncluded" defaultChecked={product?.blouseIncluded ?? true} className="size-4 accent-navy" />
+            <input type="checkbox" name="blouseIncluded" defaultChecked={product?.blouseIncluded ?? true} className="size-4 accent-plum" />
             Includes blouse piece
           </label>
         </Section>
@@ -79,7 +79,7 @@ export function ProductForm({ product, categories, action }: Props) {
               accept="image/jpeg,image/png,image/webp,image/avif"
               multiple
               onChange={(e) => setPreviews(Array.from(e.target.files ?? []).map((f) => URL.createObjectURL(f)))}
-              className="block w-full rounded-2xl border border-dashed border-line bg-mist p-6 text-sm file:mr-4 file:rounded-full file:border-0 file:bg-navy file:px-4 file:py-2 file:text-white"
+              className="block w-full rounded-2xl border border-dashed border-line bg-mist p-6 text-sm file:mr-4 file:rounded-full file:border-0 file:bg-plum file:px-4 file:py-2 file:text-white"
             />
             <p className="mt-2 text-xs text-muted">JPG, PNG or WebP up to 10 MB each. Portrait photos (3:4) look best. Images are resized and compressed automatically.</p>
             {previews.length > 0 && (
@@ -131,7 +131,7 @@ export function ProductForm({ product, categories, action }: Props) {
               <datalist id="badges"><option value="New" /><option value="Bestseller" /><option value="Limited" /><option value="Bridal" /></datalist>
             </F>
             <label className="flex items-center gap-2.5 text-base">
-              <input type="checkbox" name="featured" defaultChecked={product?.featured} className="size-4 accent-navy" /> Featured
+              <input type="checkbox" name="featured" defaultChecked={product?.featured} className="size-4 accent-plum" /> Featured
             </label>
           </div>
           {state.error && <p className="mt-4 rounded-xl bg-danger/10 px-3 py-2 text-sm text-danger" role="alert">{state.error}</p>}

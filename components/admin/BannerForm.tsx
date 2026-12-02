@@ -47,8 +47,8 @@ export function BannerForm({
             ["AD", "Ready-made ad", "Your poster is shown whole, with no text added."],
           ] as const
         ).map(([value, label, help]) => (
-          <label key={value} className={`flex cursor-pointer gap-3 rounded-2xl border p-3.5 ${kind === value ? "border-navy bg-mist" : "border-line"}`}>
-            <input type="radio" name="kind" value={value} checked={kind === value} onChange={() => setKind(value)} className="mt-1 accent-navy" />
+          <label key={value} className={`flex cursor-pointer gap-3 rounded-2xl border p-3.5 ${kind === value ? "border-plum bg-mist" : "border-line"}`}>
+            <input type="radio" name="kind" value={value} checked={kind === value} onChange={() => setKind(value)} className="mt-1 accent-plum" />
             <span>
               <span className="block text-base font-medium">{label}</span>
               <span className="block text-sm text-muted">{help}</span>
@@ -88,7 +88,7 @@ export function BannerForm({
       </div>
       {banner?.phoneImage && (
         <label className="flex items-center gap-2 text-sm">
-          <input type="checkbox" name="removePhone" className="size-4 accent-navy" /> Remove the phone photo
+          <input type="checkbox" name="removePhone" className="size-4 accent-plum" /> Remove the phone photo
         </label>
       )}
       <div className="flex flex-wrap items-center gap-3">

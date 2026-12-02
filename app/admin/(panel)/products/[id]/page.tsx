@@ -59,9 +59,9 @@ async function EditProduct({
           <div className="flex flex-wrap gap-4">
             {product.images.map((img, i) => (
               <div key={img.id} className="w-28">
-                <div className={`relative h-36 overflow-hidden rounded-xl bg-soft ${i === 0 ? "ring-2 ring-navy" : ""}`}>
+                <div className={`relative h-36 overflow-hidden rounded-xl bg-soft ${i === 0 ? "ring-2 ring-plum" : ""}`}>
                   <Image src={img.url} alt="" fill sizes="112px" className="object-cover object-top" />
-                  {i === 0 && <span className="absolute top-1.5 left-1.5 rounded-full bg-navy px-2 py-0.5 text-[10px] text-white">Main</span>}
+                  {i === 0 && <span className="absolute top-1.5 left-1.5 rounded-full bg-plum px-2 py-0.5 text-xs text-white">Main</span>}
                 </div>
                 <div className="mt-2 flex justify-between">
                   {i > 0 ? (

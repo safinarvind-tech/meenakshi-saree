@@ -40,7 +40,7 @@ async function Customers({ searchParams }: { searchParams: Promise<Record<string
             <li key={c.id} className="flex items-center justify-between gap-3 p-4">
               <span className="min-w-0">
                 <span className="block truncate font-medium">{c.name ?? "—"}</span>
-                <a href={`tel:+91${c.phone}`} className="block text-sm text-navy">{c.phone}</a>
+                <a href={`tel:+91${c.phone}`} className="block text-sm text-plum">{c.phone}</a>
                 {c.email && <span className="block truncate text-xs text-muted">{c.email}</span>}
               </span>
               <span className="shrink-0 text-right text-sm">

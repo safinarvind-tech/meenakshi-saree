@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: "Admin login", robots: { index: false
 
 export default function AdminLoginPage() {
   return (
-    <main className="grid min-h-screen place-items-center bg-navy px-4">
+    <main className="grid min-h-screen place-items-center bg-plum px-4">
       <div className="w-full max-w-sm">
       <div className="mb-6 flex justify-center"><Logo /></div>
       <div className="rounded-2xl bg-mist p-8">

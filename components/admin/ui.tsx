@@ -54,7 +54,7 @@ export function Tabs({ items }: { items: { href: string; label: string; active: 
         <Link
           key={t.href}
           href={t.href}
-          className={`shrink-0 rounded-xl px-4 py-2 text-sm transition-colors ${t.active ? "bg-navy text-white" : "hover:bg-soft"}`}
+          className={`shrink-0 rounded-xl px-4 py-2.5 text-sm transition-colors ${t.active ? "bg-plum text-white" : "hover:bg-soft"}`}
         >
           {t.label}
           {t.count != null && <span className="ml-1.5 opacity-70">{t.count}</span>}

@@ -13,14 +13,14 @@ export const metadata: Metadata = {
   },
   description:
     "Handwoven Kanchipuram silk sarees with pure zari, sourced directly from weaver families since 1972. Silk Mark certified. Free shipping across India.",
-  icons: { icon: "/brand/logo-icon.png", apple: "/brand/logo-icon.png" },
+  icons: { icon: "/brand/logo-icon-plum.png", apple: "/brand/logo-icon-plum.png" },
 };
 
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#14235a",
+  themeColor: "#3a1638",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

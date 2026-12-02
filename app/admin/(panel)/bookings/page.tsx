@@ -89,7 +89,7 @@ async function Bookings() {
               </td>
               <td className={td}>
                 {b.name}
-                <a href={`https://wa.me/91${b.phone}`} target="_blank" rel="noreferrer" className="flex items-center gap-1 text-xs text-navy hover:underline">
+                <a href={`https://wa.me/91${b.phone}`} target="_blank" rel="noreferrer" className="flex items-center gap-1 text-xs text-plum hover:underline">
                   <MessageCircle className="size-3.5" /> {b.phone}
                 </a>
               </td>

@@ -20,9 +20,9 @@ export function ProductCard({ product, priority = false }: { product: ProductCar
           />
         ) : null}
         {soldOut ? (
-          <span className="absolute top-2 left-2 rounded-full bg-ink px-2.5 py-1 text-[11px] text-white sm:top-3 sm:left-3 sm:px-3 sm:py-1.5 sm:text-xs">Sold out</span>
+          <span className="absolute top-2 left-2 rounded-full bg-ink px-2.5 py-1 text-xs text-white sm:top-3 sm:left-3 sm:px-3 sm:py-1.5 sm:text-xs">Sold out</span>
         ) : product.badge ? (
-          <span className="absolute top-2 left-2 rounded-full bg-navy px-2.5 py-1 text-[11px] text-white sm:top-3 sm:left-3 sm:px-3 sm:py-1.5 sm:text-xs">{product.badge}</span>
+          <span className="absolute top-2 left-2 rounded-full bg-plum px-2.5 py-1 text-xs text-white sm:top-3 sm:left-3 sm:px-3 sm:py-1.5 sm:text-xs">{product.badge}</span>
         ) : null}
       </div>
       <h3 className="mx-1.5 mt-3 line-clamp-2 font-serif text-[16px] leading-snug sm:mx-2.5 sm:mt-4 sm:text-[21px]">{product.name}</h3>
