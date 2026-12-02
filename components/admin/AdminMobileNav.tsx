@@ -7,6 +7,7 @@ import {
   CalendarClock,
   ExternalLink,
   FolderTree,
+  ImageIcon,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -25,6 +26,7 @@ const TABS = [
   { href: "/admin/bookings", label: "Calls", icon: CalendarClock },
 ];
 const MORE = [
+  { href: "/admin/banners", label: "Banners", icon: ImageIcon },
   { href: "/admin/categories", label: "Categories", icon: FolderTree },
   { href: "/admin/coupons", label: "Coupons", icon: Tag },
   { href: "/admin/customers", label: "Customers", icon: Users },
@@ -53,25 +55,25 @@ function Bar({ pathname }: { pathname?: string }) {
             key={href}
             href={href}
             onClick={() => setOpen(false)}
-            className={`flex items-center gap-3 rounded-2xl px-4 py-3.5 text-[15px] ${
-              isActive(pathname, href) ? "bg-oat font-medium" : "active:bg-cream"
+            className={`flex items-center gap-3 rounded-2xl px-4 py-3.5 text-base ${
+              isActive(pathname, href) ? "bg-soft font-medium" : "active:bg-mist"
             }`}
           >
-            <Icon className="size-5 text-olive" strokeWidth={1.6} /> {label}
+            <Icon className="size-5 text-navy" strokeWidth={1.6} /> {label}
           </Link>
         ))}
-        <Link href="/" target="_blank" className="flex items-center gap-3 rounded-2xl px-4 py-3.5 text-[15px] active:bg-cream">
-          <ExternalLink className="size-5 text-olive" strokeWidth={1.6} /> View store
+        <Link href="/" target="_blank" className="flex items-center gap-3 rounded-2xl px-4 py-3.5 text-base active:bg-mist">
+          <ExternalLink className="size-5 text-navy" strokeWidth={1.6} /> View store
         </Link>
         <form action={logout} className="border-t border-line mt-1 pt-1">
-          <button className="flex w-full items-center gap-3 rounded-2xl px-4 py-3.5 text-[15px] text-terra active:bg-cream">
+          <button className="flex w-full items-center gap-3 rounded-2xl px-4 py-3.5 text-base text-danger active:bg-mist">
             <LogOut className="size-5" strokeWidth={1.6} /> Sign out
           </button>
         </form>
       </div>
 
       <nav
-        className="fixed inset-x-0 bottom-0 z-50 border-t border-white/10 bg-olive pb-[env(safe-area-inset-bottom)] text-paper lg:hidden"
+        className="fixed inset-x-0 bottom-0 z-50 border-t border-white/10 bg-navy pb-[env(safe-area-inset-bottom)] text-paper lg:hidden"
         aria-label="Admin"
       >
         <div className="grid grid-cols-5">

@@ -59,9 +59,9 @@ async function EditProduct({
           <div className="flex flex-wrap gap-4">
             {product.images.map((img, i) => (
               <div key={img.id} className="w-28">
-                <div className={`relative h-36 overflow-hidden rounded-xl bg-oat ${i === 0 ? "ring-2 ring-olive" : ""}`}>
+                <div className={`relative h-36 overflow-hidden rounded-xl bg-soft ${i === 0 ? "ring-2 ring-navy" : ""}`}>
                   <Image src={img.url} alt="" fill sizes="112px" className="object-cover object-top" />
-                  {i === 0 && <span className="absolute top-1.5 left-1.5 rounded-full bg-olive px-2 py-0.5 text-[10px] text-white">Main</span>}
+                  {i === 0 && <span className="absolute top-1.5 left-1.5 rounded-full bg-navy px-2 py-0.5 text-[10px] text-white">Main</span>}
                 </div>
                 <div className="mt-2 flex justify-between">
                   {i > 0 ? (
@@ -74,7 +74,7 @@ async function EditProduct({
                     <span />
                   )}
                   <form action={deleteProductImage.bind(null, img.id)}>
-                    <button className="text-muted hover:text-terra" title="Delete photo" aria-label="Delete photo">
+                    <button className="text-muted hover:text-danger" title="Delete photo" aria-label="Delete photo">
                       <Trash2 className="size-4" />
                     </button>
                   </form>
@@ -88,10 +88,10 @@ async function EditProduct({
       <ProductForm product={product} categories={categories} action={saveProduct.bind(null, product.id)} />
 
       {admin.role === "OWNER" && (
-        <form action={deleteProduct.bind(null, product.id)} className="mt-10 rounded-2xl border border-terra/30 bg-white p-6">
-          <h2 className="font-serif text-xl text-terra">Delete product</h2>
+        <form action={deleteProduct.bind(null, product.id)} className="mt-10 rounded-2xl border border-danger/30 bg-white p-6">
+          <h2 className="font-serif text-xl text-danger">Delete product</h2>
           <p className="mt-1 text-sm text-muted">Products that have orders are archived instead, so your order history stays intact.</p>
-          <ConfirmButton message="Delete this product? This cannot be undone." className="btn mt-4 border border-terra text-terra hover:bg-terra hover:text-white">Delete product</ConfirmButton>
+          <ConfirmButton message="Delete this product? This cannot be undone." className="btn mt-4 border border-danger text-danger hover:bg-danger hover:text-white">Delete product</ConfirmButton>
         </form>
       )}
     </>

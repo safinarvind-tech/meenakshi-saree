@@ -69,7 +69,7 @@ async function OrderList({ searchParams }: { searchParams: Promise<Record<string
         <ul className="divide-y divide-line/60 overflow-hidden rounded-2xl bg-white md:hidden">
           {orders.map((o) => (
             <li key={o.id}>
-              <Link href={`/admin/orders/${o.id}`} className="block p-4 active:bg-cream">
+              <Link href={`/admin/orders/${o.id}`} className="block p-4 active:bg-mist">
                 <div className="flex items-center justify-between gap-3">
                   <span className="font-medium">{orderNumber(o.number)}</span>
                   <OrderBadge status={o.status} />
@@ -106,7 +106,7 @@ async function OrderList({ searchParams }: { searchParams: Promise<Record<string
             </thead>
             <tbody className="divide-y divide-line/60">
               {orders.map((o) => (
-                <tr key={o.id} className="hover:bg-cream/60">
+                <tr key={o.id} className="hover:bg-mist/60">
                   <td className={td}>
                     <Link href={`/admin/orders/${o.id}`} className="font-medium hover:underline">
                       {orderNumber(o.number)}

@@ -30,7 +30,7 @@ export function SmallForm({
         <button className="btn-primary px-5 py-2.5 text-sm" disabled={pending}>
           {pending ? "Saving…" : submitLabel}
         </button>
-        {state.error && <span className="text-sm text-terra">{state.error}</span>}
+        {state.error && <span className="text-sm text-danger">{state.error}</span>}
         {state.ok && !state.error && <span className="text-sm text-emerald-700">Saved.</span>}
       </div>
     </form>

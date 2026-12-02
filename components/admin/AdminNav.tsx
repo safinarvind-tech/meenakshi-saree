@@ -3,12 +3,13 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Suspense } from "react";
-import { CalendarClock, ExternalLink, FolderTree, LayoutDashboard, Package, ShoppingCart, Tag, Users } from "lucide-react";
+import { CalendarClock, ExternalLink, FolderTree, ImageIcon, LayoutDashboard, Package, ShoppingCart, Tag, Users } from "lucide-react";
 
 const ITEMS = [
   { href: "/admin", label: "Dashboard", icon: LayoutDashboard },
   { href: "/admin/orders", label: "Orders", icon: ShoppingCart },
   { href: "/admin/products", label: "Products", icon: Package },
+  { href: "/admin/banners", label: "Banners", icon: ImageIcon },
   { href: "/admin/categories", label: "Categories", icon: FolderTree },
   { href: "/admin/coupons", label: "Coupons", icon: Tag },
   { href: "/admin/bookings", label: "Video calls", icon: CalendarClock },
@@ -24,7 +25,7 @@ function Items({ horizontal, pathname }: { horizontal: boolean; pathname?: strin
         <Link
           key={href}
           href={href}
-          className={`flex shrink-0 items-center gap-3 rounded-xl px-3 py-2.5 text-[15px] transition-colors ${
+          className={`flex shrink-0 items-center gap-3 rounded-xl px-3 py-2.5 text-base transition-colors ${
             active(href) ? "bg-white/15 text-white" : "text-paper/75 hover:bg-white/10 hover:text-white"
           }`}
         >
@@ -32,7 +33,7 @@ function Items({ horizontal, pathname }: { horizontal: boolean; pathname?: strin
           {label}
         </Link>
       ))}
-      <Link href="/" target="_blank" className="flex shrink-0 items-center gap-3 rounded-xl px-3 py-2.5 text-[15px] text-paper/75 hover:text-white">
+      <Link href="/" target="_blank" className="flex shrink-0 items-center gap-3 rounded-xl px-3 py-2.5 text-base text-paper/75 hover:text-white">
         <ExternalLink className="size-[18px]" strokeWidth={1.6} /> View store
       </Link>
     </nav>

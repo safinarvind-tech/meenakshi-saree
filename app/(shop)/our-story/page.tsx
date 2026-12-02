@@ -5,7 +5,7 @@ export const metadata: Metadata = { title: "Our story", description: "Three gene
 
 export default function OurStoryPage() {
   return (
-    <ContentPage title={<>Our <em className="text-terra">story</em></>} intro="Three generations, one promise: pure silk, honest zari.">
+    <ContentPage title={<>Our story</>} intro="Three generations, one promise: pure silk, honest zari.">
       <p>
         Sri Meenakshi Silk House began in 1972 as a small shop beside the looms of Kanchipuram. Our founder knew every weaver by name, and that
         is still how we work today.

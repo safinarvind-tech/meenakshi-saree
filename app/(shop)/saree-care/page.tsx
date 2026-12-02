@@ -5,7 +5,7 @@ export const metadata: Metadata = { title: "Saree care", description: "How to ca
 
 export default function SareeCarePage() {
   return (
-    <ContentPage title={<>Caring for your <em className="text-terra">silk</em></>} intro="A silk saree cared for well can be passed down for generations.">
+    <ContentPage title={<>Caring for your silk</>} intro="A silk saree cared for well can be passed down for generations.">
       <h2>Cleaning</h2>
       <ul>
         <li>Dry clean only for the first few washes. Never machine wash pure silk.</li>

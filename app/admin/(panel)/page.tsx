@@ -53,7 +53,7 @@ async function Dashboard() {
             <div className="flex items-center justify-between gap-2 text-[13px] text-muted sm:text-sm">
               {label} <Icon className="size-5 shrink-0 text-gold" strokeWidth={1.6} />
             </div>
-            <p className="mt-2 truncate font-serif text-2xl sm:mt-3 sm:text-3xl">{value}</p>
+            <p className="mt-2 truncate text-2xl font-semibold sm:mt-3 sm:text-3xl">{value}</p>
             <p className="mt-1 text-xs text-muted sm:text-sm">{sub}</p>
           </Link>
         ))}
@@ -71,7 +71,7 @@ async function Dashboard() {
             <ul className="divide-y divide-line">
               {recent.map((o) => (
                 <li key={o.id}>
-                  <Link href={`/admin/orders/${o.id}`} className="flex items-center justify-between gap-4 py-3 text-sm hover:bg-cream/60">
+                  <Link href={`/admin/orders/${o.id}`} className="flex items-center justify-between gap-4 py-3 text-sm hover:bg-mist/60">
                     <span className="min-w-0">
                       <span className="font-medium">{orderNumber(o.number)}</span> · {o.name}
                       <span className="block text-xs text-muted">{formatDate(o.createdAt)}</span>
@@ -87,7 +87,7 @@ async function Dashboard() {
         </Card>
         <Card>
           <h2 className="mb-4 flex items-center gap-2 font-serif text-xl">
-            <AlertTriangle className="size-5 text-terra" strokeWidth={1.6} /> Low stock
+            <AlertTriangle className="size-5 text-danger" strokeWidth={1.6} /> Low stock
           </h2>
           {lowStock.length === 0 ? (
             <p className="text-sm text-muted">All active sarees have stock.</p>
@@ -96,7 +96,7 @@ async function Dashboard() {
               {lowStock.map((p) => (
                 <li key={p.id} className="flex justify-between gap-3">
                   <Link href={`/admin/products/${p.id}`} className="hover:underline">{p.name}</Link>
-                  <span className={p.stock === 0 ? "text-terra" : "text-muted"}>{p.stock === 0 ? "Sold out" : `${p.stock} left`}</span>
+                  <span className={p.stock === 0 ? "text-danger" : "text-muted"}>{p.stock === 0 ? "Sold out" : `${p.stock} left`}</span>
                 </li>
               ))}
             </ul>

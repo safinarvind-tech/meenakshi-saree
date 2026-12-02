@@ -5,9 +5,9 @@ export const metadata: Metadata = { title: "Your bag", robots: { index: false } 
 
 export default function CartPage() {
   return (
-    <div className="mx-3 mt-6 sm:mx-6 sm:mt-10 lg:mx-10">
-      <h1 className="h-display mb-5 text-[42px] sm:mb-8 sm:text-6xl">
-        Your <em className="text-terra">bag</em>
+    <div className="wrap mt-6 sm:mt-10">
+      <h1 className="h-display mb-5 text-3xl sm:mb-8 sm:text-5xl">
+        Your bag
       </h1>
       <CartView />
     </div>

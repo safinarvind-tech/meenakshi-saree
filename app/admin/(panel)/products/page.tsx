@@ -75,19 +75,19 @@ async function ProductList({ searchParams }: { searchParams: Promise<Record<stri
         <ul className="divide-y divide-line/60 overflow-hidden rounded-2xl bg-white md:hidden">
           {products.map((p) => (
             <li key={p.id}>
-              <Link href={`/admin/products/${p.id}`} className="flex items-center gap-3 p-3 active:bg-cream">
-                <span className="relative h-16 w-12 shrink-0 overflow-hidden rounded-lg bg-oat">
+              <Link href={`/admin/products/${p.id}`} className="flex items-center gap-3 p-3 active:bg-mist">
+                <span className="relative h-16 w-12 shrink-0 overflow-hidden rounded-lg bg-soft">
                   {p.images[0] && <Image src={p.images[0].url} alt="" fill sizes="48px" className="object-cover object-top" />}
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[15px] font-medium">{p.name}</span>
+                  <span className="block truncate text-base font-medium">{p.name}</span>
                   <span className="block text-xs text-muted">
                     {p.sku}
                     {p.category ? ` · ${p.category.name}` : ""}
                   </span>
                   <span className="mt-1 flex items-center gap-1.5 text-sm">
                     {formatINR(p.price)}
-                    <span className={p.stock <= 1 ? "font-medium text-terra" : "text-muted"}>
+                    <span className={p.stock <= 1 ? "font-medium text-danger" : "text-muted"}>
                       · {p.stock === 0 ? "Sold out" : `${p.stock} in stock`}
                     </span>
                   </span>
@@ -110,10 +110,10 @@ async function ProductList({ searchParams }: { searchParams: Promise<Record<stri
             </thead>
             <tbody className="divide-y divide-line/60">
               {products.map((p) => (
-                <tr key={p.id} className="hover:bg-cream/60">
+                <tr key={p.id} className="hover:bg-mist/60">
                   <td className={td}>
                     <Link href={`/admin/products/${p.id}`} className="flex items-center gap-3">
-                      <span className="relative h-14 w-11 shrink-0 overflow-hidden rounded-lg bg-oat">
+                      <span className="relative h-14 w-11 shrink-0 overflow-hidden rounded-lg bg-soft">
                         {p.images[0] && <Image src={p.images[0].url} alt="" fill sizes="44px" className="object-cover object-top" />}
                       </span>
                       <span>
@@ -124,7 +124,7 @@ async function ProductList({ searchParams }: { searchParams: Promise<Record<stri
                   </td>
                   <td className={td}>{p.category?.name ?? "—"}</td>
                   <td className={td}>{formatINR(p.price)}</td>
-                  <td className={`${td} ${p.stock <= 1 ? "font-medium text-terra" : ""}`}>{p.stock}</td>
+                  <td className={`${td} ${p.stock <= 1 ? "font-medium text-danger" : ""}`}>{p.stock}</td>
                   <td className={td}>
                     <ProductBadge status={p.status} />
                   </td>

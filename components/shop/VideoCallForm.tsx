@@ -11,8 +11,8 @@ export function VideoCallForm({ minDate }: { minDate: string }) {
 
   if (state.ok) {
     return (
-      <div className="rounded-[var(--radius-card)] bg-white p-6 text-center sm:p-10">
-        <CheckCircle2 className="mx-auto size-12 text-olive" strokeWidth={1.4} />
+      <div className="rounded-2xl bg-white p-6 text-center sm:p-10">
+        <CheckCircle2 className="mx-auto size-12 text-navy" strokeWidth={1.4} />
         <p className="mt-4 font-serif text-2xl">{state.message}</p>
       </div>
     );
@@ -26,22 +26,22 @@ export function VideoCallForm({ minDate }: { minDate: string }) {
         const fd = new FormData(e.currentTarget);
         startTransition(() => action(fd));
       }}
-      className="grid gap-4 rounded-[22px] bg-white p-5 sm:grid-cols-2 sm:rounded-[var(--radius-card)] sm:p-8"
+      className="grid gap-4 rounded-2xl bg-white p-5 sm:grid-cols-2 sm:p-8"
     >
       <div>
         <label htmlFor="name" className="label">Your name</label>
         <input id="name" name="name" required className="field" />
-        {err("name") && <p className="mt-1.5 text-sm text-terra">{err("name")}</p>}
+        {err("name") && <p className="mt-1.5 text-sm text-danger">{err("name")}</p>}
       </div>
       <div>
         <label htmlFor="phone" className="label">WhatsApp number</label>
         <input id="phone" name="phone" type="tel" inputMode="numeric" required className="field" />
-        {err("phone") && <p className="mt-1.5 text-sm text-terra">{err("phone")}</p>}
+        {err("phone") && <p className="mt-1.5 text-sm text-danger">{err("phone")}</p>}
       </div>
       <div>
         <label htmlFor="date" className="label">Preferred date</label>
         <input id="date" name="date" type="date" min={minDate} required className="field" />
-        {err("date") && <p className="mt-1.5 text-sm text-terra">{err("date")}</p>}
+        {err("date") && <p className="mt-1.5 text-sm text-danger">{err("date")}</p>}
       </div>
       <div>
         <label htmlFor="slot" className="label">Time</label>

@@ -26,6 +26,12 @@ export async function getCategories() {
   return db.category.findMany({ orderBy: { sortOrder: "asc" } });
 }
 
+/** The banner switched on in the admin, or null. */
+export async function getActiveBanner() {
+  await connection();
+  return db.banner.findFirst({ where: { active: true }, orderBy: { createdAt: "desc" } });
+}
+
 export async function getNewArrivals(limit = 8) {
   await connection();
   return db.product.findMany({

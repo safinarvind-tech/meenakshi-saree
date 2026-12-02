@@ -100,7 +100,7 @@ export async function generateMetadata({ params }: PageProps<"/policies/[slug]">
 
 export default function PolicyPage({ params }: PageProps<"/policies/[slug]">) {
   return (
-    <Suspense fallback={<div className="mx-auto mt-12 h-96 max-w-3xl animate-pulse rounded-[var(--radius-panel)] bg-white" />}>
+    <Suspense fallback={<div className="mx-auto mt-12 h-96 max-w-3xl animate-pulse rounded-2xl bg-white" />}>
       <Policy params={params} />
     </Suspense>
   );

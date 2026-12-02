@@ -64,13 +64,13 @@ export function AddToBag({ product }: Props) {
   return (
     <div className="space-y-6">
       <fieldset>
-        <legend className="mb-3 text-sm font-medium tracking-[0.12em] text-muted uppercase">Blouse</legend>
+        <legend className="mb-3 font-serif text-lg text-navy">Blouse</legend>
         <div className="grid gap-2">
           {BLOUSE_KEYS.map((k) => (
             <label
               key={k}
               className={`flex cursor-pointer items-center justify-between rounded-2xl border px-4 py-3 transition ${
-                blouse === k ? "border-olive bg-white" : "border-line hover:border-ink/40"
+                blouse === k ? "border-navy bg-white" : "border-line hover:border-ink/40"
               }`}
             >
               <span className="flex items-center gap-3">
@@ -83,7 +83,7 @@ export function AddToBag({ product }: Props) {
                     setBlouse(k);
                     setAdded(false);
                   }}
-                  className="accent-olive"
+                  className="accent-navy"
                 />
                 {BLOUSE_OPTIONS[k].label}
               </span>
@@ -97,16 +97,16 @@ export function AddToBag({ product }: Props) {
       </fieldset>
 
       <fieldset>
-        <legend className="mb-3 text-sm font-medium tracking-[0.12em] text-muted uppercase">Add-ons</legend>
+        <legend className="mb-3 font-serif text-lg text-navy">Add-ons</legend>
         <div className="flex flex-wrap gap-2">
           {ADD_ON_KEYS.map((a) => (
             <label
               key={a}
-              className={`flex cursor-pointer items-center gap-2 rounded-full border px-4 py-2.5 text-[15px] transition ${
-                addOns.includes(a) ? "border-olive bg-white" : "border-line"
+              className={`flex cursor-pointer items-center gap-2 rounded-lg border px-4 py-2.5 text-base transition ${
+                addOns.includes(a) ? "border-navy bg-white" : "border-line"
               }`}
             >
-              <input type="checkbox" checked={addOns.includes(a)} onChange={() => toggleAddOn(a)} className="accent-olive" />
+              <input type="checkbox" checked={addOns.includes(a)} onChange={() => toggleAddOn(a)} className="accent-navy" />
               {ADD_ONS[a].label} <span className="text-muted">+ {formatINR(ADD_ONS[a].price)}</span>
             </label>
           ))}
@@ -119,18 +119,18 @@ export function AddToBag({ product }: Props) {
           {soldOut ? "Sold out" : added ? "Added to bag" : `Add to bag · ${formatINR(price)}`}
         </button>
         {added && (
-          <Link href="/cart" className="btn-terra py-4 text-base">
+          <Link href="/cart" className="btn-gold py-4 text-base">
             View bag & checkout
           </Link>
         )}
       </div>
       {!soldOut && product.stock <= 2 && (
-        <p className="text-sm text-terra">Only {product.stock} left. Many of our sarees are one of a kind.</p>
+        <p className="text-sm text-danger">Only {product.stock} left. Many of our sarees are one of a kind.</p>
       )}
 
       {!soldOut && (
         <div
-          className={`fixed inset-x-0 bottom-0 z-30 flex items-center gap-3 border-t border-line bg-cream/95 px-4 pt-3 pb-[max(12px,env(safe-area-inset-bottom))] backdrop-blur transition-transform duration-300 lg:hidden ${
+          className={`fixed inset-x-0 bottom-0 z-30 flex items-center gap-3 border-t border-line bg-mist/95 px-4 pt-3 pb-[max(12px,env(safe-area-inset-bottom))] backdrop-blur transition-transform duration-300 lg:hidden ${
             showBar ? "translate-y-0" : "translate-y-full"
           }`}
           aria-hidden={!showBar}
@@ -140,7 +140,7 @@ export function AddToBag({ product }: Props) {
             <span className="block font-medium">{formatINR(price)}</span>
           </span>
           {added ? (
-            <Link href="/cart" tabIndex={showBar ? 0 : -1} className="btn-terra shrink-0 px-5">
+            <Link href="/cart" tabIndex={showBar ? 0 : -1} className="btn-gold shrink-0 px-5">
               View bag
             </Link>
           ) : (

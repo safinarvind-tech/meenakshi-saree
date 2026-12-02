@@ -1,38 +1,52 @@
 @import "tailwindcss";
 
-/* Quiet Luxury design tokens (approved design) */
+/* Navy, gold and white theme */
 @theme {
-  --color-cream: #f6f2eb;
-  --color-oat: #eae2d5;
-  --color-line: #d9d0c0;
-  --color-olive: #2f3a26;
-  --color-olive-soft: #445237;
-  --color-terra: #b4532a;
-  --color-gold: #b89350;
-  --color-gold-light: #e2c48a;
-  --color-ink: #1f2419;
-  --color-muted: #6e6b5f;
-  --color-paper: #f3eedf;
+  --color-navy: #14235a;
+  --color-navy-soft: #22367f;
+  --color-gold: #b8892f; /* lines and icons */
+  --color-gold-dark: #7d5c14; /* gold that is readable as text on white */
+  --color-gold-light: #e8ca7d;
+  --color-mist: #f6f8fc;
+  --color-soft: #e9eef7;
+  --color-line: #d7deea;
+  --color-ink: #151b33;
+  --color-muted: #566079;
+  --color-paper: #ffffff;
+  --color-danger: #b3261e;
 
-  --font-serif: var(--font-fraunces), Georgia, serif;
-  --font-sans: var(--font-outfit), system-ui, sans-serif;
+  --font-serif: var(--font-heading), Georgia, serif;
+  --font-sans: var(--font-body), system-ui, sans-serif;
 
-  --radius-card: 26px;
-  --radius-panel: 32px;
+  --radius-lg: 6px;
+  --radius-xl: 6px;
+  --radius-2xl: 8px;
+  --radius-3xl: 8px;
+  --radius-card: 8px;
+  --radius-panel: 8px;
 }
 
 @layer base {
   html {
     -webkit-font-smoothing: antialiased;
+    font-synthesis: none;
   }
   body {
-    background: var(--color-cream);
+    background: var(--color-mist);
     color: var(--color-ink);
     font-family: var(--font-sans);
   }
   :focus-visible {
-    outline: 2px solid var(--color-terra);
+    outline: 2px solid var(--color-gold);
     outline-offset: 2px;
+  }
+}
+
+/* Navy and gold diamond saree border */
+@layer components {
+  .saree-border {
+    height: 30px;
+    background: #14235a url("/brand/border-diamond.svg") repeat-x;
   }
 }
 
@@ -44,27 +58,32 @@
   }
 }
 
+/* Page width and side margins, same on every section */
+@utility wrap {
+  @apply mx-auto w-full max-w-[1360px] px-4 sm:px-6 lg:px-10;
+}
+
 @utility btn {
-  @apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-full px-6 py-3 text-[15px] font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50;
+  @apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg px-6 py-3 text-base font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50;
 }
 @utility btn-primary {
-  @apply btn bg-olive text-white hover:bg-olive-soft;
+  @apply btn bg-navy text-white hover:bg-navy-soft;
 }
 @utility btn-light {
-  @apply btn bg-paper text-olive hover:bg-white;
+  @apply btn bg-gold-light text-navy hover:bg-white;
 }
 @utility btn-outline {
-  @apply btn border border-line bg-white text-ink hover:border-ink;
+  @apply btn border border-line bg-white text-navy hover:border-navy;
 }
-@utility btn-terra {
-  @apply btn bg-terra text-white hover:brightness-110;
+@utility btn-gold {
+  @apply btn bg-gold-light text-navy hover:brightness-95;
 }
 @utility field {
-  @apply w-full rounded-2xl border border-line bg-white px-4 py-3 text-base outline-none transition sm:text-[15px] placeholder:text-muted/70 focus:border-olive;
+  @apply w-full rounded-2xl border border-line bg-white px-4 py-3 text-base outline-none transition placeholder:text-muted/70 focus:border-navy;
 }
 @utility label {
   @apply mb-1.5 block text-sm font-medium text-ink;
 }
 @utility h-display {
-  @apply font-serif font-light tracking-[-0.03em];
+  @apply font-serif font-normal text-balance text-navy;
 }

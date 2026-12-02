@@ -49,7 +49,7 @@ async function Bookings() {
             <a href={`https://wa.me/91${b.phone}`} target="_blank" rel="noreferrer" className="flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-2 text-emerald-800">
               <MessageCircle className="size-4" /> WhatsApp
             </a>
-            <a href={`tel:+91${b.phone}`} className="rounded-full bg-cream px-3 py-2">Call</a>
+            <a href={`tel:+91${b.phone}`} className="rounded-full bg-mist px-3 py-2">Call</a>
             {b.status === "REQUESTED" && (
               <form action={setBookingStatus.bind(null, b.id, "CONFIRMED")}>
                 <button className="rounded-full bg-sky-50 px-3 py-2 text-sky-800">Confirm</button>
@@ -89,7 +89,7 @@ async function Bookings() {
               </td>
               <td className={td}>
                 {b.name}
-                <a href={`https://wa.me/91${b.phone}`} target="_blank" rel="noreferrer" className="flex items-center gap-1 text-xs text-olive hover:underline">
+                <a href={`https://wa.me/91${b.phone}`} target="_blank" rel="noreferrer" className="flex items-center gap-1 text-xs text-navy hover:underline">
                   <MessageCircle className="size-3.5" /> {b.phone}
                 </a>
               </td>

@@ -43,7 +43,7 @@ export function OrderUpdateForm({ order, action }: { order: Order; action: Actio
         <label htmlFor="adminNote" className="label">Internal note</label>
         <textarea id="adminNote" name="adminNote" rows={3} defaultValue={order.adminNote ?? ""} className="field" />
       </div>
-      {state.error && <p className="rounded-xl bg-terra/10 px-3 py-2 text-sm text-terra">{state.error}</p>}
+      {state.error && <p className="rounded-xl bg-danger/10 px-3 py-2 text-sm text-danger">{state.error}</p>}
       {state.ok && <p className="rounded-xl bg-emerald-50 px-3 py-2 text-sm text-emerald-800">Order updated.</p>}
       <button className="btn-primary w-full" disabled={pending}>
         {pending ? "Saving…" : "Update order"}

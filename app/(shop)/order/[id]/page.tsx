@@ -13,7 +13,7 @@ export const metadata: Metadata = { title: "Order confirmation", robots: { index
 export default function OrderPage({ params }: PageProps<"/order/[id]">) {
   return (
     <div className="mx-auto mt-6 max-w-3xl px-3 sm:mt-10 sm:px-4">
-      <Suspense fallback={<div className="h-96 animate-pulse rounded-[var(--radius-card)] bg-white" />}>
+      <Suspense fallback={<div className="h-96 animate-pulse rounded-2xl bg-white" />}>
         <OrderDetails params={params} />
       </Suspense>
     </div>
@@ -31,11 +31,11 @@ async function OrderDetails({ params }: { params: Promise<{ id: string }> }) {
   const awaitingOnline = order.paymentMethod === "RAZORPAY" && !paid && order.status !== "CANCELLED";
 
   return (
-    <div className="rounded-[var(--radius-panel)] bg-white p-6 sm:p-10">
+    <div className="rounded-2xl bg-white p-6 sm:p-10">
       <div className="text-center">
-        {awaitingOnline ? <Clock className="mx-auto size-12 text-gold" strokeWidth={1.4} /> : <CheckCircle2 className="mx-auto size-12 text-olive" strokeWidth={1.4} />}
-        <h1 className="h-display mt-4 text-[34px] sm:text-5xl">
-          {order.status === "CANCELLED" ? "Order cancelled" : awaitingOnline ? "Awaiting payment" : <>Thank you, <em className="text-terra">{order.name.split(" ")[0]}</em></>}
+        {awaitingOnline ? <Clock className="mx-auto size-12 text-gold" strokeWidth={1.4} /> : <CheckCircle2 className="mx-auto size-12 text-navy" strokeWidth={1.4} />}
+        <h1 className="h-display mt-4 text-3xl sm:text-4xl">
+          {order.status === "CANCELLED" ? "Order cancelled" : awaitingOnline ? "Awaiting payment" : <>Thank you, {order.name.split(" ")[0]}</>}
         </h1>
         <p className="mt-3 text-muted">
           Order <b className="text-ink">{orderNumber(order.number)}</b> · {formatDate(order.createdAt)}
@@ -54,7 +54,7 @@ async function OrderDetails({ params }: { params: Promise<{ id: string }> }) {
       <ul className="mt-10 divide-y divide-line border-y border-line">
         {order.items.map((item) => (
           <li key={item.id} className="flex gap-4 py-4">
-            <span className="relative h-24 w-20 shrink-0 overflow-hidden rounded-xl bg-oat">
+            <span className="relative h-24 w-20 shrink-0 overflow-hidden rounded-xl bg-soft">
               {item.image && <Image src={item.image} alt="" fill sizes="80px" className="object-cover object-top" />}
             </span>
             <div className="flex-1">
@@ -68,7 +68,7 @@ async function OrderDetails({ params }: { params: Promise<{ id: string }> }) {
         ))}
       </ul>
 
-      <dl className="mt-6 ml-auto max-w-xs space-y-2 text-[15px]">
+      <dl className="mt-6 ml-auto max-w-xs space-y-2 text-base">
         <div className="flex justify-between"><dt className="text-muted">Subtotal</dt><dd>{formatINR(order.subtotal)}</dd></div>
         {order.discount > 0 && <div className="flex justify-between"><dt className="text-muted">Discount ({order.couponCode})</dt><dd>− {formatINR(order.discount)}</dd></div>}
         <div className="flex justify-between"><dt className="text-muted">Shipping</dt><dd>{order.shippingFee ? formatINR(order.shippingFee) : "Free"}</dd></div>
@@ -76,7 +76,7 @@ async function OrderDetails({ params }: { params: Promise<{ id: string }> }) {
         <div className="flex justify-between text-sm"><dt className="text-muted">Payment</dt><dd>{order.paymentMethod === "COD" ? "Cash on Delivery" : paid ? "Paid online" : "Online (pending)"}</dd></div>
       </dl>
 
-      <div className="mt-8 rounded-2xl bg-cream p-5 text-[15px]">
+      <div className="mt-8 rounded-2xl bg-mist p-5 text-base">
         <p className="mb-1 font-medium">Delivering to</p>
         <p className="text-muted">
           {order.name}, {order.addressLine1}

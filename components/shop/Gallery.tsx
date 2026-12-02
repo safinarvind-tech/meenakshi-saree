@@ -25,16 +25,16 @@ export function Gallery({ images, name }: { images: Img[]; name: string }) {
   return (
     <div className="h-fit">
       {/* Phones and tablets: swipe between photos */}
-      <div className="relative -mx-3 sm:mx-0 lg:hidden">
+      <div className="relative -mx-4 sm:mx-0 lg:hidden">
         <div
           ref={scroller}
           onScroll={onScroll}
-          className="no-scrollbar flex snap-x snap-mandatory overflow-x-auto sm:rounded-[var(--radius-panel)]"
+          className="no-scrollbar flex snap-x snap-mandatory overflow-x-auto sm:rounded-2xl"
           aria-label={`${name} photos`}
         >
-          {images.length === 0 && <div className="aspect-[4/5] w-full shrink-0 bg-oat" />}
+          {images.length === 0 && <div className="aspect-[4/5] w-full shrink-0 bg-soft" />}
           {images.map((img, i) => (
-            <div key={img.id} className="relative aspect-[4/5] w-full shrink-0 snap-center bg-oat sm:aspect-[3/4]">
+            <div key={img.id} className="relative aspect-[4/5] w-full shrink-0 snap-center bg-soft sm:aspect-[3/4]">
               <Image
                 src={img.url}
                 alt={img.alt || name}
@@ -74,7 +74,7 @@ export function Gallery({ images, name }: { images: Img[]; name: string }) {
                 aria-label={`Show photo ${i + 1}`}
                 aria-current={i === active}
                 className={`relative h-24 w-20 shrink-0 overflow-hidden rounded-2xl border-2 transition ${
-                  i === active ? "border-olive" : "border-transparent opacity-70 hover:opacity-100"
+                  i === active ? "border-navy" : "border-transparent opacity-70 hover:opacity-100"
                 }`}
               >
                 <Image src={img.url} alt="" fill sizes="80px" className="object-cover object-top" />
@@ -82,7 +82,7 @@ export function Gallery({ images, name }: { images: Img[]; name: string }) {
             ))}
           </div>
         )}
-        <div className="relative aspect-[3/4] w-full overflow-hidden rounded-[var(--radius-panel)] bg-oat">
+        <div className="relative aspect-[3/4] w-full overflow-hidden rounded-2xl bg-soft">
           {current ? (
             <Image
               key={current.id}

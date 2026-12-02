@@ -60,7 +60,7 @@ async function Categories() {
               /shop?category={c.slug} · {c._count.products} products
             </span>
             <form action={deleteCategory.bind(null, c.id)}>
-              <ConfirmButton message={`Delete “${c.name}”? Its products will stay, without a category.`} className="text-terra hover:underline">
+              <ConfirmButton message={`Delete “${c.name}”? Its products will stay, without a category.`} className="text-danger hover:underline">
                 Delete
               </ConfirmButton>
             </form>

@@ -64,8 +64,8 @@ export function ProductForm({ product, categories, action }: Props) {
             <input id="lengthMetres" name="lengthMetres" type="number" step="0.1" defaultValue={product?.lengthMetres ?? 6.3} className="field" />
           </F>
           <F label="Silk Mark ID" name="silkMarkId"><input id="silkMarkId" name="silkMarkId" defaultValue={product?.silkMarkId ?? ""} className="field" /></F>
-          <label className="flex items-center gap-2.5 text-[15px] sm:col-span-2">
-            <input type="checkbox" name="blouseIncluded" defaultChecked={product?.blouseIncluded ?? true} className="size-4 accent-olive" />
+          <label className="flex items-center gap-2.5 text-base sm:col-span-2">
+            <input type="checkbox" name="blouseIncluded" defaultChecked={product?.blouseIncluded ?? true} className="size-4 accent-navy" />
             Includes blouse piece
           </label>
         </Section>
@@ -79,7 +79,7 @@ export function ProductForm({ product, categories, action }: Props) {
               accept="image/jpeg,image/png,image/webp,image/avif"
               multiple
               onChange={(e) => setPreviews(Array.from(e.target.files ?? []).map((f) => URL.createObjectURL(f)))}
-              className="block w-full rounded-2xl border border-dashed border-line bg-cream p-6 text-sm file:mr-4 file:rounded-full file:border-0 file:bg-olive file:px-4 file:py-2 file:text-white"
+              className="block w-full rounded-2xl border border-dashed border-line bg-mist p-6 text-sm file:mr-4 file:rounded-full file:border-0 file:bg-navy file:px-4 file:py-2 file:text-white"
             />
             <p className="mt-2 text-xs text-muted">JPG, PNG or WebP up to 10 MB each. Portrait photos (3:4) look best. Images are resized and compressed automatically.</p>
             {previews.length > 0 && (
@@ -130,11 +130,11 @@ export function ProductForm({ product, categories, action }: Props) {
               <input id="badge" name="badge" list="badges" defaultValue={product?.badge ?? ""} className="field" />
               <datalist id="badges"><option value="New" /><option value="Bestseller" /><option value="Limited" /><option value="Bridal" /></datalist>
             </F>
-            <label className="flex items-center gap-2.5 text-[15px]">
-              <input type="checkbox" name="featured" defaultChecked={product?.featured} className="size-4 accent-olive" /> Featured
+            <label className="flex items-center gap-2.5 text-base">
+              <input type="checkbox" name="featured" defaultChecked={product?.featured} className="size-4 accent-navy" /> Featured
             </label>
           </div>
-          {state.error && <p className="mt-4 rounded-xl bg-terra/10 px-3 py-2 text-sm text-terra" role="alert">{state.error}</p>}
+          {state.error && <p className="mt-4 rounded-xl bg-danger/10 px-3 py-2 text-sm text-danger" role="alert">{state.error}</p>}
           {state.saved && <p className="mt-4 rounded-xl bg-emerald-50 px-3 py-2 text-sm text-emerald-800" role="status">Saved.</p>}
           <button className="btn-primary mt-5 hidden w-full lg:flex" disabled={pending}>
             {pending ? "Saving…" : product ? "Save changes" : "Create product"}
@@ -148,7 +148,7 @@ export function ProductForm({ product, categories, action }: Props) {
           {pending ? (
             <span className="text-muted">Saving…</span>
           ) : state.error ? (
-            <span className="text-terra">{state.error}</span>
+            <span className="text-danger">{state.error}</span>
           ) : state.saved ? (
             <span className="text-emerald-700">Saved.</span>
           ) : (
@@ -177,7 +177,7 @@ function F({ label, name, error, className = "", children }: { label: string; na
     <div className={className}>
       <label htmlFor={name} className="label">{label}</label>
       {children}
-      {error && <p className="mt-1.5 text-sm text-terra">{error}</p>}
+      {error && <p className="mt-1.5 text-sm text-danger">{error}</p>}
     </div>
   );
 }

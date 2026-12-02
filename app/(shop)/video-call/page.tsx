@@ -17,20 +17,20 @@ async function FormWithDate() {
 
 export default function VideoCallPage() {
   return (
-    <div className="mx-3 mt-6 grid gap-6 sm:mx-6 sm:mt-8 sm:gap-8 lg:mx-10 lg:grid-cols-2">
-      <div className="relative min-h-[420px] overflow-hidden rounded-[var(--radius-panel)]">
+    <div className="wrap mt-6 grid gap-6 sm:mt-8 sm:gap-8 lg:grid-cols-2">
+      <div className="relative min-h-[420px] overflow-hidden rounded-2xl">
         <Image src="/brand/bride-mustard.jpg" alt="" fill sizes="(min-width: 1024px) 50vw, 100vw" className="object-cover object-[50%_20%]" priority />
       </div>
       <div className="py-4">
-        <h1 className="h-display text-[42px] leading-[1.02] sm:text-6xl">
-          See it live, <em className="text-terra">before you buy.</em>
+        <h1 className="h-display text-3xl leading-tight sm:text-5xl">
+          See it live, before you buy.
         </h1>
         <p className="mt-5 max-w-lg text-lg leading-relaxed text-muted">
           Book a free WhatsApp video call. We&apos;ll show you sarees in natural light, compare colours and borders, and help you choose, just like
           visiting our store.
         </p>
         <div className="mt-8">
-          <Suspense fallback={<div className="h-80 animate-pulse rounded-[var(--radius-card)] bg-white" />}>
+          <Suspense fallback={<div className="h-80 animate-pulse rounded-2xl bg-white" />}>
             <FormWithDate />
           </Suspense>
         </div>

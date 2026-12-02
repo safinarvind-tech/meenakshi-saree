@@ -45,7 +45,7 @@ async function OrderDetail({ params }: { params: Promise<{ id: string }> }) {
             <ul className="divide-y divide-line">
               {order.items.map((item) => (
                 <li key={item.id} className="flex gap-4 py-3">
-                  <span className="relative h-20 w-16 shrink-0 overflow-hidden rounded-lg bg-oat">
+                  <span className="relative h-20 w-16 shrink-0 overflow-hidden rounded-lg bg-soft">
                     {item.image && <Image src={item.image} alt="" fill sizes="64px" className="object-cover object-top" />}
                   </span>
                   <div className="flex-1 text-sm">
@@ -119,7 +119,7 @@ async function OrderDetail({ params }: { params: Promise<{ id: string }> }) {
               <h2 className="font-serif text-lg">Cancel order</h2>
               <p className="mt-1 text-sm text-muted">Puts the stock back. Refund online payments from the Razorpay dashboard.</p>
               <form action={cancelOrderAction.bind(null, order.id)}>
-                <ConfirmButton message="Cancel this order and put the stock back?" className="btn mt-4 w-full border border-terra text-terra hover:bg-terra hover:text-white">Cancel order</ConfirmButton>
+                <ConfirmButton message="Cancel this order and put the stock back?" className="btn mt-4 w-full border border-danger text-danger hover:bg-danger hover:text-white">Cancel order</ConfirmButton>
               </form>
             </Card>
           )}

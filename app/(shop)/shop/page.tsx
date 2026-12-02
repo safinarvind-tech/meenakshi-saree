@@ -43,7 +43,7 @@ function hrefWith(f: ShopFilters, changes: Partial<Record<keyof ShopFilters, str
 
 export default function ShopPage({ searchParams }: PageProps<"/shop">) {
   return (
-    <div className="mx-3 mt-6 sm:mx-6 sm:mt-10 lg:mx-10">
+    <div className="wrap mt-6 sm:mt-10">
       <Suspense fallback={<ShopSkeleton />}>
         <ShopContent searchParams={searchParams} />
       </Suspense>
@@ -63,20 +63,20 @@ async function ShopContent({ searchParams }: { searchParams: Promise<SP> }) {
     <>
       <div className="mb-6 flex flex-col justify-between gap-4 sm:mb-8 sm:gap-5 lg:flex-row lg:items-end">
         <div>
-          <h1 className="h-display text-[42px] leading-none sm:text-6xl">
-            {current ? current.name : f.q ? <>Results for “{f.q}”</> : <>All <em className="text-terra">sarees</em></>}
+          <h1 className="h-display text-3xl leading-none sm:text-5xl">
+            {current ? current.name : f.q ? <>Results for “{f.q}”</> : <>All sarees</>}
           </h1>
-          <p className="mt-2 text-[15px] text-muted sm:mt-3 sm:text-base">
+          <p className="mt-2 text-base text-muted sm:mt-3 sm:text-base">
             {current?.description ?? "Handwoven silks, sourced directly from weaver families."} · {result.total}{" "}
             {result.total === 1 ? "saree" : "sarees"}
           </p>
         </div>
-        <form action="/shop" className="flex w-full max-w-md gap-2" role="search">
+        <form action="/shop" className="flex w-full max-w-md gap-2 xl:hidden" role="search">
           {f.category ? <input type="hidden" name="category" value={f.category} /> : null}
           <label htmlFor="q" className="sr-only">
             Search sarees
           </label>
-          <input id="q" name="q" defaultValue={f.q} placeholder="Search colour, weave, fabric…" className="field rounded-full" type="search" enterKeyHint="search" />
+          <input id="q" name="q" defaultValue={f.q} placeholder="Search colour, weave, fabric…" className="field" type="search" enterKeyHint="search" />
           <button className="btn-primary shrink-0 px-4" aria-label="Search">
             <Search className="size-[18px]" />
           </button>
@@ -84,7 +84,7 @@ async function ShopContent({ searchParams }: { searchParams: Promise<SP> }) {
       </div>
 
       {/* Category pills */}
-      <nav className="no-scrollbar -mx-3 mb-5 flex gap-2 overflow-x-auto px-3 sm:mx-0 sm:mb-8 sm:flex-wrap sm:gap-2.5 sm:overflow-visible sm:px-0" aria-label="Categories">
+      <nav className="no-scrollbar -mx-4 mb-5 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:mb-8 sm:flex-wrap sm:gap-2.5 sm:overflow-visible sm:px-0" aria-label="Categories">
         <Pill href={hrefWith(f, { category: undefined })} active={!f.category}>
           All
         </Pill>
@@ -102,16 +102,16 @@ async function ShopContent({ searchParams }: { searchParams: Promise<SP> }) {
           <input type="checkbox" id="filters-toggle" className="peer sr-only" />
           <label
             htmlFor="filters-toggle"
-            className="flex cursor-pointer items-center justify-between rounded-full border border-line bg-white px-5 py-3 text-[15px] peer-checked:[&>svg:last-child]:rotate-180 peer-focus-visible:ring-2 peer-focus-visible:ring-olive lg:hidden"
+            className="flex cursor-pointer items-center justify-between rounded-lg border border-line bg-white px-5 py-3 text-base peer-checked:[&>svg:last-child]:rotate-180 peer-focus-visible:ring-2 peer-focus-visible:ring-navy lg:hidden"
           >
             <SlidersHorizontal className="size-[18px]" strokeWidth={1.6} />
             <span className="mr-auto ml-3">
               Filters &amp; sort
-              {activeFilters > 0 && <span className="ml-2 rounded-full bg-olive px-2 py-0.5 text-xs text-white">{activeFilters}</span>}
+              {activeFilters > 0 && <span className="ml-2 rounded-full bg-navy px-2 py-0.5 text-xs text-white">{activeFilters}</span>}
             </span>
             <ChevronDown className="size-4 transition-transform" />
           </label>
-          <form action="/shop" className="mt-3 hidden space-y-5 rounded-[22px] bg-white p-5 peer-checked:block lg:mt-0 lg:block lg:space-y-6 lg:rounded-[var(--radius-card)] lg:p-6">
+          <form action="/shop" className="mt-3 hidden space-y-5 rounded-2xl bg-white p-5 peer-checked:block lg:mt-0 lg:block lg:space-y-6 lg:rounded-2xl lg:p-6">
             {f.category ? <input type="hidden" name="category" value={f.category} /> : null}
             {f.q ? <input type="hidden" name="q" value={f.q} /> : null}
             <div>
@@ -159,8 +159,8 @@ async function ShopContent({ searchParams }: { searchParams: Promise<SP> }) {
                 </select>
               </div>
             )}
-            <label className="flex items-center gap-2.5 text-[15px]">
-              <input type="checkbox" name="stock" value="1" defaultChecked={f.inStock} className="size-4 accent-olive" />
+            <label className="flex items-center gap-2.5 text-base">
+              <input type="checkbox" name="stock" value="1" defaultChecked={f.inStock} className="size-4 accent-navy" />
               In stock only
             </label>
             <div className="flex gap-2">
@@ -174,7 +174,7 @@ async function ShopContent({ searchParams }: { searchParams: Promise<SP> }) {
 
         <section>
           {result.items.length === 0 ? (
-            <div className="rounded-[var(--radius-card)] bg-white p-12 text-center">
+            <div className="rounded-2xl bg-white p-12 text-center">
               <p className="font-serif text-2xl">No sarees match these filters.</p>
               <Link href="/shop" className="btn-primary mt-6">
                 See all sarees
@@ -208,8 +208,8 @@ function Pill({ href, active, children }: { href: string; active: boolean; child
     <Link
       href={href}
       aria-current={active ? "page" : undefined}
-      className={`shrink-0 rounded-full border px-4 py-2 text-[15px] whitespace-nowrap transition-colors sm:px-5 sm:py-2.5 ${
-        active ? "border-ink bg-ink text-white" : "border-line bg-white hover:border-ink"
+      className={`shrink-0 rounded-lg border px-4 py-2 text-base whitespace-nowrap transition-colors sm:px-5 sm:py-2.5 ${
+        active ? "border-navy bg-navy text-white" : "border-line bg-white hover:border-ink"
       }`}
     >
       {children}
@@ -220,9 +220,9 @@ function Pill({ href, active, children }: { href: string; active: boolean; child
 function ShopSkeleton() {
   return (
     <>
-      <div className="mb-8 h-14 w-72 animate-pulse rounded-2xl bg-oat" />
+      <div className="mb-8 h-14 w-72 animate-pulse rounded-2xl bg-soft" />
       <div className="grid gap-8 lg:grid-cols-[250px_1fr]">
-        <div className="h-96 animate-pulse rounded-[var(--radius-card)] bg-white" />
+        <div className="h-96 animate-pulse rounded-2xl bg-white" />
         <ProductGridSkeleton count={6} />
       </div>
     </>

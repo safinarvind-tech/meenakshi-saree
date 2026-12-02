@@ -65,7 +65,7 @@ export function CheckoutForm({ states, onlineEnabled }: { states: readonly strin
       description: "Silk saree order",
       image: "/brand/logo.png",
       prefill: { name: rz.name, contact: rz.phone, email: rz.email },
-      theme: { color: "#2F3A26" },
+      theme: { color: "#14235A" },
       handler: async (res) => {
         const r = await fetch("/api/razorpay/verify", {
           method: "POST",
@@ -84,11 +84,11 @@ export function CheckoutForm({ states, onlineEnabled }: { states: readonly strin
     checkout.open();
   }
 
-  if (!mounted) return <div className="h-96 animate-pulse rounded-[var(--radius-card)] bg-white" />;
+  if (!mounted) return <div className="h-96 animate-pulse rounded-2xl bg-white" />;
 
   if (items.length === 0) {
     return (
-      <div className="rounded-[var(--radius-card)] bg-white p-12 text-center">
+      <div className="rounded-2xl bg-white p-12 text-center">
         <p className="h-display text-3xl">Your bag is empty.</p>
         <Link href="/shop" className="btn-primary mt-6">
           Shop sarees
@@ -98,7 +98,7 @@ export function CheckoutForm({ states, onlineEnabled }: { states: readonly strin
   }
 
   const err = (k: string) => state.errors?.[k];
-  const fieldClass = (k: string) => `field ${err(k) ? "border-terra" : ""}`;
+  const fieldClass = (k: string) => `field ${err(k) ? "border-danger" : ""}`;
 
   return (
     <form
@@ -120,7 +120,7 @@ export function CheckoutForm({ states, onlineEnabled }: { states: readonly strin
       <input type="hidden" name="coupon" value={appliedCoupon} />
 
       <div className="space-y-6">
-        <section className="rounded-[var(--radius-card)] bg-white p-6 sm:p-8">
+        <section className="rounded-2xl bg-white p-6 sm:p-8">
           <h2 className="mb-5 font-serif text-2xl">Contact</h2>
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Full name" name="name" error={err("name")}>
@@ -135,7 +135,7 @@ export function CheckoutForm({ states, onlineEnabled }: { states: readonly strin
           </div>
         </section>
 
-        <section className="rounded-[var(--radius-card)] bg-white p-6 sm:p-8">
+        <section className="rounded-2xl bg-white p-6 sm:p-8">
           <h2 className="mb-5 font-serif text-2xl">Delivery address</h2>
           <div className="grid grid-cols-2 gap-x-3 gap-y-4 sm:gap-4">
             <Field label="House no., building, street" name="line1" error={err("line1")} className="col-span-2">
@@ -166,7 +166,7 @@ export function CheckoutForm({ states, onlineEnabled }: { states: readonly strin
           </div>
         </section>
 
-        <section className="rounded-[var(--radius-card)] bg-white p-6 sm:p-8">
+        <section className="rounded-2xl bg-white p-6 sm:p-8">
           <h2 className="mb-5 font-serif text-2xl">Payment</h2>
           <div className="grid gap-3">
             {onlineEnabled && (
@@ -177,12 +177,12 @@ export function CheckoutForm({ states, onlineEnabled }: { states: readonly strin
         </section>
       </div>
 
-      <aside className="h-fit space-y-5 rounded-[var(--radius-card)] bg-white p-6 sm:p-7 lg:sticky lg:top-28">
+      <aside className="h-fit space-y-5 rounded-2xl bg-white p-6 sm:p-7 lg:sticky lg:top-28">
         <h2 className="font-serif text-2xl">Your order</h2>
         <ul className="space-y-4">
           {items.map((i) => (
             <li key={i.key} className="flex gap-3">
-              <span className="relative h-20 w-16 shrink-0 overflow-hidden rounded-xl bg-oat">
+              <span className="relative h-20 w-16 shrink-0 overflow-hidden rounded-xl bg-soft">
                 {i.image && <Image src={i.image} alt="" fill sizes="64px" className="object-cover object-top" />}
                 <span className="absolute -top-0 -right-0 grid size-5 place-items-center rounded-bl-lg bg-ink text-[11px] text-white">{i.quantity}</span>
               </span>
@@ -202,9 +202,9 @@ export function CheckoutForm({ states, onlineEnabled }: { states: readonly strin
               Apply
             </button>
           </div>
-          {appliedCoupon && quote.couponError && <p className="mt-2 text-sm text-terra">{quote.couponError}</p>}
+          {appliedCoupon && quote.couponError && <p className="mt-2 text-sm text-danger">{quote.couponError}</p>}
           {appliedCoupon && !quote.couponError && quote.discount ? (
-            <p className="mt-2 text-sm text-olive">
+            <p className="mt-2 text-sm text-navy">
               “{appliedCoupon}” applied.{" "}
               <button type="button" className="underline" onClick={() => { setAppliedCoupon(""); setCoupon(""); }}>
                 Remove
@@ -213,7 +213,7 @@ export function CheckoutForm({ states, onlineEnabled }: { states: readonly strin
           ) : null}
         </div>
 
-        <dl className={`space-y-2.5 border-t border-line pt-5 text-[15px] ${quoting ? "opacity-60" : ""}`}>
+        <dl className={`space-y-2.5 border-t border-line pt-5 text-base ${quoting ? "opacity-60" : ""}`}>
           <Row label="Subtotal" value={quote.subtotal} />
           {quote.discount ? <Row label="Discount" value={-quote.discount} /> : null}
           <Row label="Shipping" value={quote.shipping} free />
@@ -224,7 +224,7 @@ export function CheckoutForm({ states, onlineEnabled }: { states: readonly strin
         </dl>
 
         {(state.error || quote.error || payError) && (
-          <p className="rounded-2xl bg-terra/10 px-4 py-3 text-sm text-terra" role="alert">
+          <p className="rounded-2xl bg-danger/10 px-4 py-3 text-sm text-danger" role="alert">
             {payError || state.error || quote.error}
           </p>
         )}
@@ -255,15 +255,15 @@ function Field({ label, name, error, className = "", children }: { label: string
         {label}
       </label>
       {children}
-      {error && <p className="mt-1.5 text-sm text-terra">{error}</p>}
+      {error && <p className="mt-1.5 text-sm text-danger">{error}</p>}
     </div>
   );
 }
 
 function PayOption({ value, title, text, defaultChecked }: { value: string; title: string; text: string; defaultChecked?: boolean }) {
   return (
-    <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-line p-4 has-checked:border-olive has-checked:bg-cream">
-      <input type="radio" name="payment" value={value} defaultChecked={defaultChecked} className="mt-1 accent-olive" />
+    <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-line p-4 has-checked:border-navy has-checked:bg-mist">
+      <input type="radio" name="payment" value={value} defaultChecked={defaultChecked} className="mt-1 accent-navy" />
       <span>
         <span className="block font-medium">{title}</span>
         <span className="text-sm text-muted">{text}</span>

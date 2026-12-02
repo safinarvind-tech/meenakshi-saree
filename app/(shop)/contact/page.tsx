@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: "Contact us" };
 
 export default function ContactPage() {
   return (
-    <ContentPage title={<>Contact <em className="text-terra">us</em></>} intro="We're happy to help you choose, track an order, or answer any question.">
+    <ContentPage title={<>Contact us</>} intro="We're happy to help you choose, track an order, or answer any question.">
       <h2>Visit our store</h2>
       <p>
         <ToConfirm>Store address, Kanchipuram, Tamil Nadu – PIN</ToConfirm>

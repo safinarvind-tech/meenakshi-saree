@@ -249,6 +249,25 @@ model VideoCallBooking {
   createdAt     DateTime      @default(now())
 }
 
+enum BannerKind {
+  PHOTO // photo with title and button on top
+  AD    // ready-made poster, shown whole
+}
+
+/// Homepage banner. At most one is active (shown) at a time.
+model Banner {
+  id         String     @id @default(cuid())
+  kind       BannerKind @default(PHOTO)
+  title      String
+  subtitle   String?
+  buttonText String?
+  link       String     @default("/shop")
+  image      String
+  phoneImage String?
+  active     Boolean    @default(false)
+  createdAt  DateTime   @default(now())
+}
+
 model Subscriber {
   id        String   @id @default(cuid())
   email     String   @unique

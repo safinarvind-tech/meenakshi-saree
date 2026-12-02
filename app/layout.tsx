@@ -1,18 +1,9 @@
 import type { Metadata, Viewport } from "next";
-import { Fraunces, Outfit } from "next/font/google";
+import { Marcellus, Mukta } from "next/font/google";
 import "./globals.css";
 
-const fraunces = Fraunces({
-  variable: "--font-fraunces",
-  subsets: ["latin"],
-  style: ["normal", "italic"],
-  axes: ["opsz"],
-});
-
-const outfit = Outfit({
-  variable: "--font-outfit",
-  subsets: ["latin"],
-});
+const heading = Marcellus({ variable: "--font-heading", subsets: ["latin"], weight: "400" });
+const body = Mukta({ variable: "--font-body", subsets: ["latin"], weight: ["400", "500", "600"] });
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"),
@@ -22,19 +13,19 @@ export const metadata: Metadata = {
   },
   description:
     "Handwoven Kanchipuram silk sarees with pure zari, sourced directly from weaver families since 1972. Silk Mark certified. Free shipping across India.",
-  icons: { icon: "/brand/logo-192.webp", apple: "/brand/logo-192.webp" },
+  icons: { icon: "/brand/logo-icon.png", apple: "/brand/logo-icon.png" },
 };
 
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#f6f2eb",
+  themeColor: "#14235a",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en-IN" className={`${fraunces.variable} ${outfit.variable} h-full`}>
+    <html lang="en-IN" className={`${heading.variable} ${body.variable} h-full`}>
       <body className="flex min-h-full flex-col">{children}</body>
     </html>
   );

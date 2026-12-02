@@ -23,7 +23,7 @@ export async function generateMetadata({ params }: PageProps<"/product/[slug]">)
 
 export default function ProductPage({ params }: PageProps<"/product/[slug]">) {
   return (
-    <div className="mx-3 mt-4 sm:mx-6 sm:mt-8 lg:mx-10">
+    <div className="wrap mt-4 sm:mt-8">
       <Suspense fallback={<ProductSkeleton />}>
         <ProductContent params={params} />
       </Suspense>
@@ -85,14 +85,14 @@ async function ProductContent({ params }: { params: Promise<{ slug: string }> })
         <Gallery images={product.images} name={product.name} />
 
         <div>
-          {product.badge && <span className="rounded-full bg-olive px-3 py-1.5 text-xs text-white">{product.badge}</span>}
-          <h1 className="h-display mt-3 text-[34px] leading-[1.05] sm:mt-4 sm:text-5xl">{product.name}</h1>
+          {product.badge && <span className="rounded-full bg-navy px-3 py-1.5 text-xs text-white">{product.badge}</span>}
+          <h1 className="h-display mt-3 text-3xl leading-tight sm:mt-4 sm:text-4xl">{product.name}</h1>
           <div className="mt-4 flex flex-wrap items-baseline gap-x-3 gap-y-1 sm:mt-5">
             <span className="text-3xl font-medium">{formatINR(product.price)}</span>
             {product.compareAtPrice && product.compareAtPrice > product.price && (
               <>
                 <s className="text-lg text-muted">{formatINR(product.compareAtPrice)}</s>
-                <span className="rounded-full bg-terra/10 px-2.5 py-1 text-sm text-terra">
+                <span className="rounded-full bg-gold-light/40 px-2.5 py-1 text-sm text-gold-dark">
                   {Math.round((1 - product.price / product.compareAtPrice) * 100)}% off
                 </span>
               </>
@@ -115,7 +115,7 @@ async function ProductContent({ params }: { params: Promise<{ slug: string }> })
             />
           </div>
 
-          <ul className="mt-8 grid grid-cols-2 gap-3 rounded-[22px] bg-white p-5 text-sm sm:rounded-[var(--radius-card)] sm:p-6 sm:text-[15px]">
+          <ul className="mt-8 grid grid-cols-2 gap-3 rounded-2xl bg-white p-5 text-sm sm:p-6 sm:text-base">
             <li className="flex items-center gap-2.5 sm:gap-3">
               <BadgeCheck className="size-5 shrink-0 text-gold" /> Silk Mark certified
             </li>
@@ -136,7 +136,7 @@ async function ProductContent({ params }: { params: Promise<{ slug: string }> })
           {details.length > 0 && (
             <dl className="mt-8 divide-y divide-line border-y border-line">
               {details.map(([k, v]) => (
-                <div key={k} className="flex justify-between gap-6 py-3 text-[15px]">
+                <div key={k} className="flex justify-between gap-6 py-3 text-base">
                   <dt className="text-muted">{k}</dt>
                   <dd className="text-right">{v}</dd>
                 </div>
@@ -147,8 +147,8 @@ async function ProductContent({ params }: { params: Promise<{ slug: string }> })
       </div>
 
       <section className="mt-16 sm:mt-24">
-        <h2 className="h-display mb-6 text-[34px] sm:mb-8 sm:text-5xl">
-          You may also <em className="text-terra">love</em>
+        <h2 className="h-display mb-6 text-3xl sm:mb-8 sm:text-4xl">
+          You may also love
         </h2>
         <Suspense fallback={<ProductGridSkeleton />}>
           <Related productId={product.id} categoryId={product.categoryId} />
@@ -175,11 +175,11 @@ async function Related({ productId, categoryId }: { productId: string; categoryI
 function ProductSkeleton() {
   return (
     <div className="grid gap-6 sm:gap-10 lg:grid-cols-[1.1fr_1fr] lg:gap-16">
-      <div className="aspect-[3/4] animate-pulse rounded-[var(--radius-panel)] bg-oat" />
+      <div className="aspect-[3/4] animate-pulse rounded-2xl bg-soft" />
       <div className="space-y-4">
-        <div className="h-12 w-3/4 animate-pulse rounded-2xl bg-oat" />
-        <div className="h-8 w-1/3 animate-pulse rounded-2xl bg-oat" />
-        <div className="h-48 animate-pulse rounded-2xl bg-oat" />
+        <div className="h-12 w-3/4 animate-pulse rounded-2xl bg-soft" />
+        <div className="h-8 w-1/3 animate-pulse rounded-2xl bg-soft" />
+        <div className="h-48 animate-pulse rounded-2xl bg-soft" />
       </div>
     </div>
   );
