@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { refreshCatalog } from "@/lib/catalog-cache";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { requireAdmin } from "@/lib/session";
@@ -30,6 +31,7 @@ export async function saveCategory(categoryId: string | null, _prev: State, form
     if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") return { error: "A category with this URL slug already exists." };
     throw e;
   }
+  refreshCatalog();
   revalidatePath("/admin/categories");
   return { ok: true };
 }
@@ -37,6 +39,7 @@ export async function saveCategory(categoryId: string | null, _prev: State, form
 export async function deleteCategory(categoryId: string) {
   await requireAdmin(["OWNER", "MANAGER"]);
   await db.category.delete({ where: { id: categoryId } }); // products keep existing, with no category
+  refreshCatalog();
   revalidatePath("/admin/categories");
 }
 

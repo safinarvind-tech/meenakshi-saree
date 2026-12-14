@@ -1,4 +1,5 @@
-import { LogOut } from "lucide-react";
+import Link from "next/link";
+import { KeyRound, LogOut } from "lucide-react";
 import { requireAdmin } from "@/lib/session";
 import { logout } from "@/app/admin/(auth)/login/actions";
 
@@ -10,8 +11,11 @@ export async function AdminUser() {
       <p className="truncate text-xs text-paper/60">
         {admin.email} · {admin.role.toLowerCase()}
       </p>
+      <Link href="/admin/account" className="mt-3 flex items-center gap-2 text-sm text-gold-light hover:text-white">
+        <KeyRound className="size-4" /> My account
+      </Link>
       <form action={logout}>
-        <button className="mt-3 flex items-center gap-2 text-sm text-gold-light hover:text-white">
+        <button className="mt-2 flex items-center gap-2 text-sm text-gold-light hover:text-white">
           <LogOut className="size-4" /> Sign out
         </button>
       </form>

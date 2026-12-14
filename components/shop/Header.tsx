@@ -15,6 +15,7 @@ const LINKS = [
   { href: "/shop?category=soft-silk", label: "Soft silk" },
   { href: "/video-call", label: "Video call" },
   { href: "/our-story", label: "Our story" },
+  { href: "/blog", label: "Blog" },
 ];
 
 type LinksProps = { linkClass: string; activeClass: string; idleClass?: string; onNavigate?: () => void };
@@ -33,7 +34,8 @@ function ActiveLinks(props: LinksProps) {
   const category = useSearchParams().get("category");
   const active = (href: string) => {
     const [path, query] = href.split("?");
-    return path === pathname && (query ? new URLSearchParams(query).get("category") : null) === category;
+    if (path === "/blog") return pathname.startsWith("/blog");
+    return path === pathname &&(query ? new URLSearchParams(query).get("category") : null) === category;
   };
   return <Links {...props} active={active} />;
 }

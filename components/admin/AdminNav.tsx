@@ -3,13 +3,14 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Suspense } from "react";
-import { CalendarClock, ExternalLink, FolderTree, ImageIcon, LayoutDashboard, Package, ShoppingCart, Tag, Users } from "lucide-react";
+import { CalendarClock, ExternalLink, FolderTree, ImageIcon, LayoutDashboard, Newspaper, Package, ShoppingCart, Tag, Users } from "lucide-react";
 
 const ITEMS = [
   { href: "/admin", label: "Dashboard", icon: LayoutDashboard },
   { href: "/admin/orders", label: "Orders", icon: ShoppingCart },
   { href: "/admin/products", label: "Products", icon: Package },
   { href: "/admin/banners", label: "Banners", icon: ImageIcon },
+  { href: "/admin/blog", label: "Blog", icon: Newspaper },
   { href: "/admin/categories", label: "Categories", icon: FolderTree },
   { href: "/admin/coupons", label: "Coupons", icon: Tag },
   { href: "/admin/bookings", label: "Video calls", icon: CalendarClock },

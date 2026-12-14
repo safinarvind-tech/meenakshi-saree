@@ -32,6 +32,7 @@ const COLUMNS = [
     links: [
       { href: "/video-call", label: "Video-call shopping" },
       { href: "/our-story", label: "Our story" },
+      { href: "/blog", label: "Blog" },
       { href: "/policies/privacy", label: "Privacy policy" },
       { href: "/policies/terms", label: "Terms of use" },
     ],

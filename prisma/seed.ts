@@ -11,6 +11,9 @@ import path from "node:path";
 import bcrypt from "bcryptjs";
 import { db } from "../lib/db";
 import { saveImageBuffer } from "../lib/storage";
+import { detailsToText, type DetailRow } from "../lib/product-details";
+
+const withDetails = (rows: DetailRow[]) => ({ details: rows, detailsText: detailsToText(rows) });
 
 const CATEGORIES = [
   { name: "Kanchipuram", slug: "kanchipuram", description: "Pure silk Kanjivarams with pure zari, woven in Kanchipuram.", sortOrder: 1 },
@@ -96,9 +99,11 @@ async function main() {
         name: s.name,
         description,
         categoryId: cats.get(s.category),
-        fabric: s.category === "soft-silk" ? "Soft silk" : "Pure mulberry silk",
-        weave: s.weave,
-        zariType: ZARI,
+        ...withDetails([
+          { label: "Fabric", value: s.category === "soft-silk" ? "Soft silk" : "Pure mulberry silk" },
+          { label: "Weave", value: s.weave },
+          { label: "Zari", value: ZARI },
+        ]),
         colour: s.colour,
         colourHex: s.hex,
         occasion: s.occasion,

@@ -1,10 +1,19 @@
 import { cache } from "react";
 import { connection } from "next/server";
+import { cacheLife, cacheTag } from "next/cache";
 import { db } from "@/lib/db";
 import type { Prisma } from "@/generated/prisma/client";
 
-// Every storefront read calls connection() first so it runs at request time
-// (fresh stock and prices, and the build never needs a database).
+/**
+ * Storefront reads.
+ * - Each exported function calls connection() first, so pages render at request time and the build
+ *   never needs a database.
+ * - The database results are cached on the server under the CATALOG_TAG tag, so many visitors share one
+ *   query. Admin changes and orders clear the tag (see lib/catalog-cache.ts), and entries also expire
+ *   on their own after a few minutes, so stock shown in the shop stays close to real time.
+ *   Checkout always re-checks stock and prices in the database.
+ */
+export const CATALOG_TAG = "catalog";
 
 const cardSelect = {
   id: true,
@@ -23,17 +32,35 @@ export type ProductCardData = Prisma.ProductGetPayload<{ select: typeof cardSele
 
 export async function getCategories() {
   await connection();
+  return cachedCategories();
+}
+async function cachedCategories() {
+  "use cache";
+  cacheTag(CATALOG_TAG);
+  cacheLife("minutes");
   return db.category.findMany({ orderBy: { sortOrder: "asc" } });
 }
 
 /** The banner switched on in the admin, or null. */
 export async function getActiveBanner() {
   await connection();
+  return cachedActiveBanner();
+}
+async function cachedActiveBanner() {
+  "use cache";
+  cacheTag(CATALOG_TAG);
+  cacheLife("minutes");
   return db.banner.findFirst({ where: { active: true }, orderBy: { createdAt: "desc" } });
 }
 
 export async function getNewArrivals(limit = 8) {
   await connection();
+  return cachedNewArrivals(limit);
+}
+async function cachedNewArrivals(limit: number) {
+  "use cache";
+  cacheTag(CATALOG_TAG);
+  cacheLife("minutes");
   return db.product.findMany({
     where: { status: "ACTIVE" },
     orderBy: { createdAt: "desc" },
@@ -65,6 +92,12 @@ const PAGE_SIZE = 12;
 
 export async function searchProducts(f: ShopFilters) {
   await connection();
+  return cachedSearch(f);
+}
+async function cachedSearch(f: ShopFilters) {
+  "use cache";
+  cacheTag(CATALOG_TAG);
+  cacheLife("minutes");
   const where: Prisma.ProductWhereInput = { status: "ACTIVE" };
   if (f.category) where.category = { slug: f.category };
   if (f.colour) where.colour = { contains: f.colour, mode: "insensitive" };
@@ -81,8 +114,7 @@ export async function searchProducts(f: ShopFilters) {
       { name: { contains: f.q, mode: "insensitive" } },
       { description: { contains: f.q, mode: "insensitive" } },
       { colour: { contains: f.q, mode: "insensitive" } },
-      { fabric: { contains: f.q, mode: "insensitive" } },
-      { weave: { contains: f.q, mode: "insensitive" } },
+      { detailsText: { contains: f.q, mode: "insensitive" } },
     ];
   }
   const page = Math.max(1, f.page ?? 1);
@@ -102,6 +134,12 @@ export async function searchProducts(f: ShopFilters) {
 /** Distinct filter values for the shop sidebar. */
 export async function getFilterOptions() {
   await connection();
+  return cachedFilterOptions();
+}
+async function cachedFilterOptions() {
+  "use cache";
+  cacheTag(CATALOG_TAG);
+  cacheLife("minutes");
   const [colours, occasions] = await Promise.all([
     db.product.findMany({ where: { status: "ACTIVE", colour: { not: null } }, distinct: ["colour"], select: { colour: true } }),
     db.product.findMany({ where: { status: "ACTIVE", occasion: { not: null } }, distinct: ["occasion"], select: { occasion: true } }),
@@ -114,14 +152,26 @@ export async function getFilterOptions() {
 
 export const getProductBySlug = cache(async (slug: string) => {
   await connection();
+  return cachedProduct(slug);
+});
+async function cachedProduct(slug: string) {
+  "use cache";
+  cacheTag(CATALOG_TAG);
+  cacheLife("minutes");
   return db.product.findFirst({
     where: { slug, status: "ACTIVE" },
     include: { images: { orderBy: { sortOrder: "asc" } }, category: true },
   });
-});
+}
 
 export async function getRelatedProducts(productId: string, categoryId: string | null, limit = 4) {
   await connection();
+  return cachedRelated(productId, categoryId, limit);
+}
+async function cachedRelated(productId: string, categoryId: string | null, limit: number) {
+  "use cache";
+  cacheTag(CATALOG_TAG);
+  cacheLife("minutes");
   return db.product.findMany({
     where: { status: "ACTIVE", id: { not: productId }, ...(categoryId ? { categoryId } : {}) },
     orderBy: { createdAt: "desc" },

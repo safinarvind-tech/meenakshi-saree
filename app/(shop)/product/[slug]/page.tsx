@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { BadgeCheck, RotateCcw, Truck, Video } from "lucide-react";
 import { getProductBySlug, getRelatedProducts } from "@/lib/catalog";
 import { formatINR } from "@/lib/format";
+import { readDetails } from "@/lib/product-details";
 import { Gallery } from "@/components/shop/Gallery";
 import { AddToBag } from "@/components/shop/AddToBag";
 import { ProductCard, ProductGridSkeleton } from "@/components/shop/ProductCard";
@@ -37,13 +38,10 @@ async function ProductContent({ params }: { params: Promise<{ slug: string }> })
   if (!product) notFound();
 
   const details = [
-    ["Fabric", product.fabric],
-    ["Weave", product.weave],
-    ["Zari", product.zariType],
+    ...readDetails(product.details).map((r): [string, string] => [r.label, r.value]),
     ["Colour", product.colour],
     ["Occasion", product.occasion],
     ["Length", `${product.lengthMetres} m${product.blouseIncluded ? " (includes blouse piece)" : ""}`],
-    ["Silk Mark ID", product.silkMarkId],
     ["SKU", product.sku],
   ].filter((d): d is [string, string] => Boolean(d[1]));
 
@@ -135,8 +133,8 @@ async function ProductContent({ params }: { params: Promise<{ slug: string }> })
 
           {details.length > 0 && (
             <dl className="mt-8 divide-y divide-line border-y border-line">
-              {details.map(([k, v]) => (
-                <div key={k} className="flex justify-between gap-6 py-3 text-base">
+              {details.map(([k, v], i) => (
+                <div key={`${i}-${k}`}className="flex justify-between gap-6 py-3 text-base">
                   <dt className="text-muted">{k}</dt>
                   <dd className="text-right">{v}</dd>
                 </div>

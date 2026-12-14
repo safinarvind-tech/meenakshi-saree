@@ -14,9 +14,13 @@
     "db:studio": "prisma studio",
     "test:orders": "tsx scripts/test-orders.ts",
     "postinstall": "prisma generate",
-    "db:seed:production": "tsx --env-file=.env.production prisma/seed.ts",
+    "db:seed:production": "tsx --env-file=.env.render prisma/seed.ts",
+    "blog:seed": "tsx scripts/seed-blog.ts",
+    "blog:seed:production": "tsx --env-file=.env.render scripts/seed-blog.ts",
     "images:variants": "tsx scripts/make-image-variants.ts",
-    "images:variants:production": "tsx --env-file=.env.production scripts/make-image-variants.ts"
+    "images:variants:production": "tsx --env-file=.env.render scripts/make-image-variants.ts",
+    "fast": "next build && node scripts/start-local.mjs",
+    "fast:start": "node scripts/start-local.mjs"
   },
   "dependencies": {
     "@neon/config": "^1.14.0",
@@ -47,5 +51,9 @@
     "tailwindcss": "4.3.3",
     "tsx": "^4.23.15",
     "typescript": "^5"
+  },
+  "overrides": {
+    "effect": "3.22.6",
+    "cross-spawn": "^7.1.1"
   }
 }

@@ -1,6 +1,8 @@
 "use server";
 
 import { db } from "@/lib/db";
+import { refreshCatalog } from "@/lib/catalog-cache";
+import { clientIp, rateLimit, TOO_MANY } from "@/lib/rate-limit";
 import { orderNumber } from "@/lib/format";
 import { cancelOrder, cartSchema, checkoutSchema, CheckoutError, createOrder, priceCart } from "@/lib/orders";
 import { createRazorpayOrder, razorpayEnabled } from "@/lib/razorpay";
@@ -22,6 +24,7 @@ function parseCart(raw: FormDataEntryValue | null) {
 }
 
 export async function placeOrder(_prev: CheckoutState, formData: FormData): Promise<CheckoutState> {
+  if (!(await rateLimit(`order:${await clientIp()}`, 10, 600)).ok) return { error: TOO_MANY };
   const fields = checkoutSchema.safeParse(Object.fromEntries(formData));
   if (!fields.success) {
     const errors: Record<string, string> = {};
@@ -35,6 +38,7 @@ export async function placeOrder(_prev: CheckoutState, formData: FormData): Prom
   let order;
   try {
     order = await createOrder(fields.data, cart.data);
+    refreshCatalog(); // stock changed
   } catch (e) {
     if (e instanceof CheckoutError) return { error: e.message };
     console.error("Checkout failed", e);
@@ -61,6 +65,7 @@ export async function placeOrder(_prev: CheckoutState, formData: FormData): Prom
   } catch (e) {
     console.error("Razorpay order creation failed", e);
     await cancelOrder(order.id, "Razorpay order could not be created.");
+    refreshCatalog();
     return { error: "We couldn't start the online payment. Please try again or choose Cash on Delivery." };
   }
 }
@@ -69,6 +74,7 @@ export type QuoteState = { subtotal?: number; discount?: number; shipping?: numb
 
 /** Live price preview for the checkout summary (same rules as the real order). */
 export async function quoteCart(cartJson: string, coupon?: string): Promise<QuoteState> {
+  if (!(await rateLimit(`quote:${await clientIp()}`, 120, 300)).ok) return { error: TOO_MANY };
   const cart = parseCart(cartJson);
   if (!cart.success) return { error: "Your bag is empty." };
   try {

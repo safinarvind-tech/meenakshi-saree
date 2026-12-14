@@ -3,28 +3,26 @@
 import bcrypt from "bcryptjs";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
+import { clearRateLimit, clientIp, rateLimit } from "@/lib/rate-limit";
 import { createAdminSession, destroyAdminSession } from "@/lib/session";
 
 const DUMMY_HASH = bcrypt.hashSync("not-a-real-password", 10);
 
-// Simple in-memory throttle: max 5 failed attempts per email per 15 minutes.
-const failures = new Map<string, { count: number; until: number }>();
-
 export async function login(_prev: { error?: string }, formData: FormData): Promise<{ error?: string }> {
-  const email = String(formData.get("email") ?? "").trim().toLowerCase();
-  const password = String(formData.get("password") ?? "");
-  const now = Date.now();
-  const f = failures.get(email);
-  if (f && f.count >= 5 && f.until > now) return { error: "Too many attempts. Please wait 15 minutes and try again." };
+  const email = String(formData.get("email") ?? "").trim().toLowerCase().slice(0, 200);
+  const password = String(formData.get("password") ?? "").slice(0, 200);
+  const ip = await clientIp();
+
+  // 5 tries per email and 20 per IP address, every 15 minutes
+  const [byEmail, byIp] = await Promise.all([rateLimit(`login:email:${email}`, 5, 900), rateLimit(`login:ip:${ip}`, 20, 900)]);
+  if (!byEmail.ok || !byIp.ok) return { error: "Too many attempts. Please wait 15 minutes and try again." };
 
   const admin = await db.adminUser.findUnique({ where: { email } });
   // Always run bcrypt so response time doesn't reveal whether the email exists.
   const ok = await bcrypt.compare(password, admin?.passwordHash ?? DUMMY_HASH);
-  if (!admin || !admin.active || !ok) {
-    failures.set(email, { count: (f && f.until > now ? f.count : 0) + 1, until: now + 15 * 60 * 1000 });
-    return { error: "Incorrect email or password." };
-  }
-  failures.delete(email);
+  if (!admin || !admin.active || !ok) return { error: "Incorrect email or password." };
+
+  await clearRateLimit(`login:email:${email}`);
   await db.adminUser.update({ where: { id: admin.id }, data: { lastLoginAt: new Date() } });
   await createAdminSession(admin.id);
   redirect("/admin");

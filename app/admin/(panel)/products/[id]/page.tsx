@@ -51,7 +51,14 @@ async function EditProduct({
         <Link href="/admin/products" className="hover:underline">← All products</Link>
       </PageHeader>
 
-      {created && <p className="mb-5 rounded-2xl bg-emerald-50 px-4 py-3 text-sm text-emerald-800">Product created. Set the status to Active when it&apos;s ready to sell.</p>}
+      {created && (
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-emerald-50 px-4 py-3 text-emerald-800">
+          <span>Saree saved{product.status === "ACTIVE" ? " and now showing in the shop" : ". It is a draft, so customers can't see it yet"}.</span>
+          <Link href="/admin/products/new" className="btn-primary px-4 py-2 text-sm">
+            Add another saree
+          </Link>
+        </div>
+      )}
 
       {product.images.length > 0 && (
         <section className="mb-6 rounded-2xl bg-white p-6">

@@ -7,7 +7,13 @@ function getClient() {
   if (!globalForPrisma.prisma) {
     const connectionString = process.env.DATABASE_URL;
     if (!connectionString) throw new Error("DATABASE_URL is not set");
-    globalForPrisma.prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString }) });
+    const adapter = new PrismaPg({
+      connectionString,
+      max: Number(process.env.DB_POOL_MAX) || 10, // connections per server; raise with bigger databases
+      idleTimeoutMillis: 30_000,
+      connectionTimeoutMillis: 10_000,
+    });
+    globalForPrisma.prisma = new PrismaClient({ adapter });
   }
   return globalForPrisma.prisma;
 }

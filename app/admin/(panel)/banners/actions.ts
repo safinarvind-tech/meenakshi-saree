@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { refreshCatalog } from "@/lib/catalog-cache";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { requireAdmin } from "@/lib/session";
@@ -60,6 +61,7 @@ export async function saveBanner(bannerId: string | null, _prev: BannerState, fo
     console.error("saveBanner failed", e);
     return { error: e instanceof Error && /image/i.test(e.message) ? e.message : "The banner could not be saved. Please try again." };
   }
+  refreshCatalog();
   revalidatePath("/admin/banners");
   revalidatePath("/");
   return { ok: true };
@@ -72,6 +74,7 @@ export async function showBanner(bannerId: string) {
     db.banner.updateMany({ where: { active: true }, data: { active: false } }),
     db.banner.updateMany({ where: { id: bannerId }, data: { active: true } }),
   ]);
+  refreshCatalog();
   revalidatePath("/admin/banners");
   revalidatePath("/");
 }
@@ -79,6 +82,7 @@ export async function showBanner(bannerId: string) {
 export async function hideBanner(bannerId: string) {
   await requireAdmin(["OWNER", "MANAGER"]);
   await db.banner.updateMany({ where: { id: bannerId }, data: { active: false } });
+  refreshCatalog();
   revalidatePath("/admin/banners");
   revalidatePath("/");
 }
@@ -90,6 +94,7 @@ export async function deleteBanner(bannerId: string) {
   await db.banner.delete({ where: { id: bannerId } });
   await deleteMedia(b.image);
   if (b.phoneImage) await deleteMedia(b.phoneImage);
+  refreshCatalog();
   revalidatePath("/admin/banners");
   revalidatePath("/");
 }

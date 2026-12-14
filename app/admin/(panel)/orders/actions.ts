@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { refreshCatalog } from "@/lib/catalog-cache";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { requireAdmin } from "@/lib/session";
@@ -25,6 +26,7 @@ export async function updateOrder(orderId: string, _prev: { ok?: boolean; error?
     return { error: "Add the courier tracking number before marking as shipped." };
   }
   await db.order.update({ where: { id: orderId }, data: parsed.data });
+  refreshCatalog();
   revalidatePath(`/admin/orders/${orderId}`);
   revalidatePath("/admin/orders");
   return { ok: true };
@@ -33,6 +35,7 @@ export async function updateOrder(orderId: string, _prev: { ok?: boolean; error?
 export async function cancelOrderAction(orderId: string) {
   const admin = await requireAdmin(["OWNER", "MANAGER"]);
   await cancelOrder(orderId, `Cancelled by ${admin.name}.`);
+  refreshCatalog();
   revalidatePath(`/admin/orders/${orderId}`);
   revalidatePath("/admin/orders");
 }

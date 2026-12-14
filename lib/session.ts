@@ -40,7 +40,10 @@ export async function getAdmin() {
     const { payload } = await jwtVerify(token, secret());
     if (!payload.sub) return null;
     const admin = await db.adminUser.findUnique({ where: { id: payload.sub } });
-    return admin?.active ? admin : null;
+    if (!admin?.active) return null;
+    // A password change signs out every older session
+    if (admin.passwordChangedAt && (payload.iat ?? 0) * 1000 < admin.passwordChangedAt.getTime() - 1000) return null;
+    return admin;
   } catch {
     return null;
   }

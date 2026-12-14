@@ -3,6 +3,11 @@
 import { startTransition, useActionState, useEffect, useRef, useState } from "react";
 import type { Category, Product } from "@/generated/prisma/client";
 import type { ProductFormState } from "@/app/admin/(panel)/products/actions";
+import { compressImage } from "@/lib/compress-image";
+import { DEFAULT_DETAIL_LABELS, readDetails } from "@/lib/product-details";
+import { DetailsEditor } from "./DetailsEditor";
+
+const MAX_PHOTOS = 15;
 
 type Props = {
   product?: Product;
@@ -15,6 +20,8 @@ const rupees = (paise?: number | null) => (paise == null ? "" : String(paise / 1
 export function ProductForm({ product, categories, action }: Props) {
   const [state, formAction, pending] = useActionState(action, {});
   const [previews, setPreviews] = useState<string[]>([]);
+  const [preparing, setPreparing] = useState(false);
+  const [photoNote, setPhotoNote] = useState("");
   const fileInput = useRef<HTMLInputElement>(null);
   const err = (k: string) => state.errors?.[k];
 
@@ -23,8 +30,24 @@ export function ProductForm({ product, categories, action }: Props) {
     if (state.saved && fileInput.current) {
       fileInput.current.value = "";
       setPreviews([]);
+      setPhotoNote("");
     }
   }, [state]);
+
+  async function onPhotos(input: HTMLInputElement) {
+    const picked = Array.from(input.files ?? []);
+    const files = picked.slice(0, MAX_PHOTOS);
+    setPreparing(true);
+    setPhotoNote("Preparing photos…");
+    const ready = await Promise.all(files.map((f) => compressImage(f)));
+    const dt = new DataTransfer();
+    ready.forEach((f) => dt.items.add(f));
+    input.files = dt.files;
+    setPreviews(ready.map((f) => URL.createObjectURL(f)));
+    const mb = ready.reduce((s, f) => s + f.size, 0) / 1e6;
+    setPhotoNote(`${ready.length} photo${ready.length === 1 ? "" : "s"} ready (${mb.toFixed(1)} MB)` + (picked.length > MAX_PHOTOS ? `. Only the first ${MAX_PHOTOS} were kept; add the rest after saving.` : "."));
+    setPreparing(false);
+  }
 
   return (
     <form
@@ -40,11 +63,8 @@ export function ProductForm({ product, categories, action }: Props) {
           <F label="Saree name" name="name" error={err("name")} className="sm:col-span-2">
             <input id="name" name="name" defaultValue={product?.name} required className="field" placeholder="Arakku Red Korvai Kanjivaram" />
           </F>
-          <F label="SKU (your stock code)" name="sku" error={err("sku")}>
-            <input id="sku" name="sku" defaultValue={product?.sku} required className="field" placeholder="SM-KJ-0001" />
-          </F>
-          <F label="URL slug (auto from name if empty)" name="slug" error={err("slug")}>
-            <input id="slug" name="slug" defaultValue={product?.slug} className="field" />
+          <F label="Stock code (SKU), optional" name="sku" error={err("sku")} className="sm:col-span-2">
+            <input id="sku" name="sku" defaultValue={product?.sku} className="field" placeholder="Leave empty to create one, e.g. SM-0016" />
           </F>
           <F label="Description" name="description" error={err("description")} className="sm:col-span-2">
             <textarea id="description" name="description" defaultValue={product?.description} rows={5} className="field" />
@@ -52,9 +72,13 @@ export function ProductForm({ product, categories, action }: Props) {
         </Section>
 
         <Section title="Saree details">
-          <F label="Fabric" name="fabric"><input id="fabric" name="fabric" defaultValue={product?.fabric ?? ""} className="field" placeholder="Pure mulberry silk" /></F>
-          <F label="Weave / border" name="weave"><input id="weave" name="weave" defaultValue={product?.weave ?? ""} className="field" placeholder="Korvai, temple border" /></F>
-          <F label="Zari" name="zariType"><input id="zariType" name="zariType" defaultValue={product?.zariType ?? ""} className="field" placeholder="Pure gold zari" /></F>
+          <DetailsEditor
+            initial={product ? readDetails(product.details) : DEFAULT_DETAIL_LABELS.map((label) => ({ label, value: "" }))}
+            error={err("details")}
+          />
+        </Section>
+
+        <Section title="Colour, occasion and length">
           <F label="Occasion" name="occasion"><input id="occasion" name="occasion" defaultValue={product?.occasion ?? ""} className="field" placeholder="Bridal, Festive, Everyday" /></F>
           <F label="Colour name" name="colour"><input id="colour" name="colour" defaultValue={product?.colour ?? ""} className="field" placeholder="Arakku Red" /></F>
           <F label="Swatch colour" name="colourHex" error={err("colourHex")}>
@@ -63,7 +87,6 @@ export function ProductForm({ product, categories, action }: Props) {
           <F label="Length (metres)" name="lengthMetres" error={err("lengthMetres")}>
             <input id="lengthMetres" name="lengthMetres" type="number" step="0.1" defaultValue={product?.lengthMetres ?? 6.3} className="field" />
           </F>
-          <F label="Silk Mark ID" name="silkMarkId"><input id="silkMarkId" name="silkMarkId" defaultValue={product?.silkMarkId ?? ""} className="field" /></F>
           <label className="flex items-center gap-2.5 text-base sm:col-span-2">
             <input type="checkbox" name="blouseIncluded" defaultChecked={product?.blouseIncluded ?? true} className="size-4 accent-plum" />
             Includes blouse piece
@@ -78,10 +101,13 @@ export function ProductForm({ product, categories, action }: Props) {
               type="file"
               accept="image/jpeg,image/png,image/webp,image/avif"
               multiple
-              onChange={(e) => setPreviews(Array.from(e.target.files ?? []).map((f) => URL.createObjectURL(f)))}
-              className="block w-full rounded-2xl border border-dashed border-line bg-mist p-6 text-sm file:mr-4 file:rounded-full file:border-0 file:bg-plum file:px-4 file:py-2 file:text-white"
+              onChange={(e) => onPhotos(e.currentTarget)}
+              className="block w-full cursor-pointer rounded-2xl border-2 border-dashed border-line bg-mist p-6 text-base file:mr-4 file:rounded-lg file:border-0 file:bg-plum file:px-4 file:py-2.5 file:text-white"
             />
-            <p className="mt-2 text-xs text-muted">JPG, PNG or WebP up to 10 MB each. Portrait photos (3:4) look best. Images are resized and compressed automatically.</p>
+            <p className="mt-2 text-sm text-muted">
+              Tap to choose photos, or drag them here. Up to {MAX_PHOTOS} at a time. The first photo becomes the main photo. Portrait photos look best.
+            </p>
+            {photoNote && <p className="mt-1 text-sm font-medium text-plum" role="status">{photoNote}</p>}
             {previews.length > 0 && (
               <div className="mt-3 flex flex-wrap gap-2">
                 {previews.map((src) => (
@@ -93,19 +119,26 @@ export function ProductForm({ product, categories, action }: Props) {
           </div>
         </Section>
 
-        <Section title="Search engine (optional)">
-          <F label="SEO title" name="seoTitle" className="sm:col-span-2"><input id="seoTitle" name="seoTitle" defaultValue={product?.seoTitle ?? ""} className="field" /></F>
-          <F label="SEO description" name="seoDescription" className="sm:col-span-2"><textarea id="seoDescription" name="seoDescription" rows={2} defaultValue={product?.seoDescription ?? ""} className="field" /></F>
-        </Section>
+        <details className="rounded-2xl bg-white p-5 sm:p-6" open={Boolean(err("slug"))}>
+          <summary className="cursor-pointer font-serif text-xl">More options (optional)</summary>
+          <p className="mt-1 text-sm text-muted">Filled in automatically. Change only if you need to.</p>
+          <div className="mt-4 grid gap-4 sm:grid-cols-2">
+            <F label="Web address (from the name if empty)" name="slug" error={err("slug")} className="sm:col-span-2">
+              <input id="slug" name="slug" defaultValue={product?.slug} className="field" />
+            </F>
+            <F label="Google title" name="seoTitle" className="sm:col-span-2"><input id="seoTitle" name="seoTitle" defaultValue={product?.seoTitle ?? ""} className="field" /></F>
+            <F label="Google description" name="seoDescription" className="sm:col-span-2"><textarea id="seoDescription" name="seoDescription" rows={2} defaultValue={product?.seoDescription ?? ""} className="field" /></F>
+          </div>
+        </details>
       </div>
 
       <div className="order-first space-y-6 lg:order-none">
         <div className="rounded-2xl bg-white p-5 sm:p-6 lg:sticky lg:top-6">
           <div className="space-y-4">
             <F label="Status" name="status">
-              <select id="status" name="status" defaultValue={product?.status ?? "DRAFT"} className="field">
-                <option value="DRAFT">Draft (hidden)</option>
+              <select id="status" name="status" defaultValue={product?.status ?? "ACTIVE"} className="field">
                 <option value="ACTIVE">Active (visible in store)</option>
+                <option value="DRAFT">Draft (hidden)</option>
                 <option value="ARCHIVED">Archived</option>
               </select>
             </F>
@@ -136,7 +169,7 @@ export function ProductForm({ product, categories, action }: Props) {
           </div>
           {state.error && <p className="mt-4 rounded-xl bg-danger/10 px-3 py-2 text-sm text-danger" role="alert">{state.error}</p>}
           {state.saved && <p className="mt-4 rounded-xl bg-emerald-50 px-3 py-2 text-sm text-emerald-800" role="status">Saved.</p>}
-          <button className="btn-primary mt-5 hidden w-full lg:flex" disabled={pending}>
+          <button className="btn-primary mt-5 hidden w-full lg:flex" disabled={pending || preparing}>
             {pending ? "Saving…" : product ? "Save changes" : "Create product"}
           </button>
         </div>
@@ -155,7 +188,7 @@ export function ProductForm({ product, categories, action }: Props) {
             <span className="text-muted">{product ? product.name : "New saree"}</span>
           )}
         </span>
-        <button className="btn-primary shrink-0 px-6 py-2.5" disabled={pending}>
+        <button className="btn-primary shrink-0 px-6 py-2.5" disabled={pending || preparing}>
           {pending ? "Saving…" : product ? "Save" : "Create"}
         </button>
       </div>

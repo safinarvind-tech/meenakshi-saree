@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { refreshCatalog } from "@/lib/catalog-cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { db } from "@/lib/db";
@@ -8,6 +9,7 @@ import { requireAdmin } from "@/lib/session";
 import { rupeesToPaise, slugify } from "@/lib/format";
 import { deleteMedia, saveProductImage } from "@/lib/storage";
 import { Prisma } from "@/generated/prisma/client";
+import { detailsToText, MAX_DETAIL_ROWS, type DetailRow } from "@/lib/product-details";
 
 export type ProductFormState = { error?: string; errors?: Record<string, string>; saved?: boolean };
 
@@ -21,7 +23,7 @@ const money = z
 const productSchema = z.object({
   name: z.string().trim().min(3, "Name is too short.").max(150),
   slug: z.string().trim().max(160).optional(),
-  sku: z.string().trim().min(2, "SKU is required.").max(40),
+  sku: z.string().trim().max(40).regex(/^[A-Za-z0-9_\-]*$/, "Use only letters, numbers, - and _.").default(""),
   categoryId: z.string().trim().transform((v) => v || null),
   price: money,
   compareAtPrice: z.union([z.literal(""), money]).transform((v) => (v === "" ? null : v)),
@@ -29,22 +31,47 @@ const productSchema = z.object({
   status: z.enum(["DRAFT", "ACTIVE", "ARCHIVED"]),
   badge: optionalText,
   description: z.string().trim().max(5000).default(""),
-  fabric: optionalText,
-  weave: optionalText,
-  zariType: optionalText,
   colour: optionalText,
   colourHex: z.string().trim().regex(/^#[0-9a-fA-F]{6}$/).or(z.literal("")).transform((v) => v || null),
   occasion: optionalText,
   lengthMetres: z.coerce.number().min(1).max(12),
-  silkMarkId: optionalText,
   seoTitle: optionalText,
   seoDescription: z.string().trim().max(300).transform((v) => v || null),
 });
+
+/** Reads the details rows sent as detailLabel / detailValue pairs, in order. */
+function parseDetails(formData: FormData): { rows: DetailRow[]; error?: string } {
+  const labels = formData.getAll("detailLabel").map((v) => String(v).trim());
+  const values = formData.getAll("detailValue").map((v) => String(v).trim());
+  const rows: DetailRow[] = [];
+  for (let i = 0; i < Math.max(labels.length, values.length); i++) {
+    const label = labels[i] ?? "";
+    const value = values[i] ?? "";
+    if (!label && !value) continue;
+    if (!label) return { rows, error: `Add a name for the detail "${value.slice(0, 30)}", or clear it.` };
+    if (!value) continue; // a name with nothing filled in is simply not shown
+    if (label.length > 40) return { rows, error: `The detail name "${label.slice(0, 30)}…" is too long (40 letters max).` };
+    if (value.length > 200) return { rows, error: `The ${label} detail is too long (200 letters max).` };
+    rows.push({ label, value });
+  }
+  if (rows.length > MAX_DETAIL_ROWS) return { rows, error: `Please keep it to ${MAX_DETAIL_ROWS} details or fewer.` };
+  return { rows };
+}
 
 function fieldErrors(error: z.ZodError) {
   const errors: Record<string, string> = {};
   for (const issue of error.issues) errors[String(issue.path[0])] ??= issue.message;
   return errors;
+}
+
+/** Next free code like SM-0016, used when the SKU is left empty. */
+async function nextSku() {
+  let n = (await db.product.count()) + 1;
+  for (;;) {
+    const sku = `SM-${String(n).padStart(4, "0")}`;
+    if (!(await db.product.findUnique({ where: { sku }, select: { id: true } }))) return sku;
+    n++;
+  }
 }
 
 async function uploadImages(productId: string, files: File[], startOrder: number) {
@@ -63,13 +90,19 @@ export async function saveProduct(productId: string | null, _prev: ProductFormSt
   if (d.compareAtPrice != null && d.compareAtPrice <= d.price) {
     return { errors: { compareAtPrice: "Original price must be higher than the selling price." } };
   }
+  const details = parseDetails(formData);
+  if (details.error) return { errors: { details: details.error }, error: details.error };
   const data = {
     ...d,
+    details: details.rows,
+    detailsText: detailsToText(details.rows),
+    sku: d.sku || undefined, // empty: keep the current code, or create one for a new saree
     slug: slugify(d.slug || d.name),
     blouseIncluded: formData.get("blouseIncluded") === "on",
     featured: formData.get("featured") === "on",
   };
-  const files = formData.getAll("images") as File[];
+  const files = (formData.getAll("images") as File[]).filter((f) => f && f.size > 0);
+  if (files.length > 15) return { error: "Please add up to 15 photos at a time." };
 
   let id = productId;
   try {
@@ -78,7 +111,7 @@ export async function saveProduct(productId: string | null, _prev: ProductFormSt
       const count = await db.productImage.count({ where: { productId: id } });
       await uploadImages(id, files, count);
     } else {
-      const created = await db.product.create({ data });
+      const created = await db.product.create({ data: { ...data, sku: data.sku ?? (await nextSku()) } });
       id = created.id;
       await uploadImages(id, files, 0);
     }
@@ -91,6 +124,7 @@ export async function saveProduct(productId: string | null, _prev: ProductFormSt
     throw e;
   }
 
+  refreshCatalog();
   revalidatePath("/admin/products");
   revalidatePath(`/admin/products/${id}`);
   if (!productId) redirect(`/admin/products/${id}?created=1`);
@@ -101,6 +135,7 @@ export async function deleteProductImage(imageId: string) {
   await requireAdmin(["OWNER", "MANAGER"]);
   const img = await db.productImage.delete({ where: { id: imageId } });
   await deleteMedia(img.url);
+  refreshCatalog();
   revalidatePath(`/admin/products/${img.productId}`);
 }
 
@@ -111,6 +146,7 @@ export async function makeCoverImage(imageId: string) {
   const all = await db.productImage.findMany({ where: { productId: img.productId }, orderBy: { sortOrder: "asc" } });
   const ordered = [img, ...all.filter((i) => i.id !== img.id)];
   await db.$transaction(ordered.map((i, idx) => db.productImage.update({ where: { id: i.id }, data: { sortOrder: idx } })));
+  refreshCatalog();
   revalidatePath(`/admin/products/${img.productId}`);
 }
 
@@ -125,6 +161,7 @@ export async function deleteProduct(productId: string) {
     await db.product.delete({ where: { id: productId } });
     await Promise.all(images.map((i) => deleteMedia(i.url)));
   }
+  refreshCatalog();
   revalidatePath("/admin/products");
   redirect("/admin/products");
 }

@@ -8,9 +8,11 @@ import {
   ExternalLink,
   FolderTree,
   ImageIcon,
+  KeyRound,
   LayoutDashboard,
   LogOut,
   Menu,
+  Newspaper,
   Package,
   ShoppingCart,
   Tag,
@@ -27,9 +29,11 @@ const TABS = [
 ];
 const MORE = [
   { href: "/admin/banners", label: "Banners", icon: ImageIcon },
+  { href: "/admin/blog", label: "Blog", icon: Newspaper },
   { href: "/admin/categories", label: "Categories", icon: FolderTree },
   { href: "/admin/coupons", label: "Coupons", icon: Tag },
   { href: "/admin/customers", label: "Customers", icon: Users },
+  { href: "/admin/account", label: "My account", icon: KeyRound },
 ];
 
 const isActive = (pathname: string | undefined, href: string) =>

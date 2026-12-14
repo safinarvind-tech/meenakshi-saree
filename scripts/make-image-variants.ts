@@ -4,7 +4,7 @@
  *   - every product photo in the database the env points at (disk or Supabase).
  * Safe to run more than once.
  *   npm run images:variants                 (local database + storage)
- *   npm run images:variants:production      (uses .env.production)
+ *   npm run images:variants:production      (uses .env.render)
  */
 import "./load-env";
 import { existsSync } from "node:fs";
