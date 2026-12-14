@@ -1,9 +1,15 @@
 import type { Metadata, Viewport } from "next";
-import { Marcellus, Mukta } from "next/font/google";
+import { Cormorant_Garamond, Jost } from "next/font/google";
 import "./globals.css";
 
-const heading = Marcellus({ variable: "--font-heading", subsets: ["latin"], weight: "400" });
-const body = Mukta({ variable: "--font-body", subsets: ["latin"], weight: ["400", "500", "600"] });
+// Fonts from the design handoff (Dec 2026): Cormorant Garamond for headings, Jost for everything else.
+const heading = Cormorant_Garamond({
+  variable: "--font-heading",
+  subsets: ["latin"],
+  weight: ["500", "600"],
+  style: ["normal", "italic"],
+});
+const body = Jost({ variable: "--font-body", subsets: ["latin"], weight: ["300", "400", "500", "600"] });
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"),
