@@ -1,0 +1,34 @@
+# Free Supabase projects pause after 7 days without activity, and then every saree photo breaks.
+# Once a day this loads one saree photo from Supabase Storage (a real request that reads its database),
+# which counts as activity. It also wakes the Render site.
+name: Keep photos online
+
+on:
+  schedule:
+    - cron: "30 0 * * *" # every day at 06:00 India time
+  workflow_dispatch: # "Run workflow" button for a manual check
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      SITE: https://sri-meenakshi.onrender.com
+    steps:
+      - name: Load a saree photo from Supabase
+        run: |
+          set -u
+          # Render's free server may be asleep; give it time to wake.
+          html=$(curl -s --retry 3 --retry-delay 20 --max-time 120 "$SITE/shop" || true)
+          photo=$(printf '%s' "$html" | grep -oE 'https://[a-z0-9]+\.supabase\.co/storage/v1/object/public/[^"&?,\\[:space:]]+\.(webp|jpe?g|png)' | head -n 1 || true)
+          if [ -z "$photo" ]; then
+            echo "::error::No Supabase photo found on $SITE/shop. Is the site up, and are photos still stored in Supabase?"
+            exit 1
+          fi
+          echo "Photo: $photo"
+          code=$(curl -s -o /dev/null -w '%{http_code}' --retry 2 --max-time 60 "$photo" || echo 000)
+          echo "Supabase answered: $code"
+          if [ "$code" != "200" ]; then
+            echo "::error::Supabase did not return the photo (HTTP $code). The project may be paused: restore it at supabase.com/dashboard."
+            exit 1
+          fi
