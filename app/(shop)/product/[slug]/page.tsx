@@ -90,7 +90,7 @@ async function ProductContent({ params }: { params: Promise<{ slug: string }> })
             {product.compareAtPrice && product.compareAtPrice > product.price && (
               <>
                 <s className="text-lg text-muted">{formatINR(product.compareAtPrice)}</s>
-                <span className="rounded-full bg-gold-light/40 px-2.5 py-1 text-sm text-gold-dark">
+                <span className="rounded-full bg-success px-2.5 py-1 text-sm font-medium text-white">
                   {Math.round((1 - product.price / product.compareAtPrice) * 100)}% off
                 </span>
               </>

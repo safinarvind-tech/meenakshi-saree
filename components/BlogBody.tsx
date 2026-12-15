@@ -27,7 +27,7 @@ function BlockView({ block: b }: { block: Block }) {
       );
     case "ol":
       return (
-        <ol className="ml-5 list-decimal space-y-2 marker:text-gold-dark">
+        <ol className="ml-5 list-decimal space-y-2 marker:text-gold">
           {b.items.map((item, j) => (
             <li key={j}>{item}</li>
           ))}

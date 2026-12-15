@@ -1,19 +1,37 @@
 @import "tailwindcss";
 
-/* Aubergine, gold and white theme */
+/*
+ * Colours from the design handoff (Dec 2026): only these 14 values.
+ * The older names (plum, mist, soft…) are kept so existing classes keep working;
+ * "plum" is now Silk Red, the brand colour.
+ */
 @theme {
-  --color-plum: #3a1638;
-  --color-plum-soft: #552452;
-  --color-gold: #b58a3a; /* lines and icons */
-  --color-gold-dark: #7a5a1c; /* gold that is readable as text on white */
-  --color-gold-light: #e6c98a;
-  --color-mist: #faf7fa;
-  --color-soft: #f1e9f0;
-  --color-line: #e2d6e0;
-  --color-ink: #241323;
-  --color-muted: #685a66;
-  --color-paper: #ffffff;
-  --color-danger: #b3261e;
+  --color-plum: #8e1b1f; /* Silk Red: header, primary buttons, active tabs */
+  --color-plum-soft: #6f1418; /* Red Dark: hover on red */
+  --color-gold: #c9a24d; /* Zari Gold: highlights, borders, icons */
+  --color-gold-light: #e8d3a0; /* Gold Light: text on red & blue, footer headings */
+  --color-royal: #0f2350; /* Royal Blue: footer, text on gold */
+  --color-mist: #fbf7f0; /* Ivory: page background */
+  --color-soft: #f4ecdf; /* Sandal: alternate sections, placeholders */
+  --color-paper: #ffffff; /* White: cards, tabs, inputs */
+  --color-ink: #2a1e1a; /* Ink: headings, product names, prices */
+  --color-muted: #6e625a; /* Muted: body text, original price */
+  --color-line: #e6dccb; /* Line: borders & dividers */
+  --color-success: #2e7d4f; /* Discount Green: % off, in stock */
+  --color-whatsapp: #1fa855; /* WhatsApp buttons only */
+  --color-tint: #f6e9e6; /* Red Tint: hover on white tabs & chips */
+  --color-danger: #8e1b1f; /* errors use Silk Red */
+
+  /* Same colours under the names used on the Our Story page */
+  --color-silk: #8e1b1f;
+  --color-silk-dark: #6f1418;
+  --color-zari: #c9a24d;
+  --color-zari-light: #e8d3a0;
+  --color-ivory: #fbf7f0;
+  --color-sandal: #f4ecdf;
+  --color-earth: #2a1e1a;
+  --color-earth-muted: #6e625a;
+  --color-earth-line: #e6dccb;
 
   --font-serif: var(--font-heading), Georgia, serif;
   --font-sans: var(--font-body), system-ui, sans-serif;
@@ -48,11 +66,11 @@
   }
 }
 
-/* Aubergine and gold diamond saree border */
+/* Silk Red and Zari Gold diamond saree border */
 @layer components {
   .saree-border {
     height: 30px;
-    background: #3a1638 url("/brand/border-diamond-plum.svg") repeat-x;
+    background: #8e1b1f url("/brand/border-diamond-red.svg") repeat-x;
   }
 }
 
@@ -76,13 +94,13 @@
   @apply btn bg-plum text-white hover:bg-plum-soft;
 }
 @utility btn-light {
-  @apply btn bg-gold-light text-plum hover:bg-white;
+  @apply btn bg-gold text-royal hover:bg-gold-light;
 }
 @utility btn-outline {
-  @apply btn border border-line bg-white text-plum hover:border-plum;
+  @apply btn border border-ink bg-white text-ink hover:bg-tint;
 }
 @utility btn-gold {
-  @apply btn bg-gold-light text-plum hover:brightness-95;
+  @apply btn bg-gold text-royal hover:bg-gold-light;
 }
 @utility field {
   @apply w-full rounded-2xl border border-line bg-white px-4 py-3 text-base outline-none transition placeholder:text-muted/70 focus:border-plum;
@@ -91,5 +109,5 @@
   @apply mb-1.5 block text-sm font-medium text-ink;
 }
 @utility h-display {
-  @apply font-serif font-medium text-balance text-plum;
+  @apply font-serif font-medium text-balance text-ink;
 }

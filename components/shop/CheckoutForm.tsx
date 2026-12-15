@@ -65,7 +65,7 @@ export function CheckoutForm({ states, onlineEnabled }: { states: readonly strin
       description: "Silk saree order",
       image: "/brand/logo.png",
       prefill: { name: rz.name, contact: rz.phone, email: rz.email },
-      theme: { color: "#3a1638" },
+      theme: { color: "#8e1b1f" },
       handler: async (res) => {
         const r = await fetch("/api/razorpay/verify", {
           method: "POST",

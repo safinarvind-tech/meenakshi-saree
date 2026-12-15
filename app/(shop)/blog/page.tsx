@@ -13,7 +13,7 @@ export default function BlogPage() {
   return (
     <div className="wrap mt-6 sm:mt-12">
       <header className="max-w-2xl">
-        <p className="text-sm tracking-[0.2em] text-gold-dark uppercase">From our family</p>
+        <p className="text-xs font-medium tracking-[0.2em] text-plum uppercase">From our family</p>
         <h1 className="h-display mt-2 text-4xl leading-tight sm:text-5xl">Stories &amp; saree guides</h1>
         <p className="mt-3 text-[17px] leading-relaxed text-muted">Care tips, draping ideas and stories from the weavers we have known since 1972.</p>
       </header>
