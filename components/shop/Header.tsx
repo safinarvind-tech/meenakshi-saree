@@ -2,28 +2,29 @@
 
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { Suspense, useEffect, useState } from "react";
-import { Menu, MessageCircle, Search, ShoppingBag, X } from "lucide-react";
+import { Suspense, useEffect, useRef, useState } from "react";
+import { ChevronRight, Menu, MessageCircle, Search, ShoppingBag, Video, X } from "lucide-react";
 import { Logo } from "@/components/Logo";
 import { cartCount, useCart } from "@/lib/cart-store";
 import { useMounted } from "@/lib/use-mounted";
+import { ANNOUNCEMENT, NAV_LINKS } from "@/lib/nav";
 
-const LINKS = [
-  { href: "/shop", label: "Shop all" },
-  { href: "/shop?category=kanchipuram", label: "Kanchipuram" },
-  { href: "/shop?category=bridal", label: "Bridal" },
-  { href: "/shop?category=soft-silk", label: "Soft silk" },
-  { href: "/video-call", label: "Video call" },
-  { href: "/our-story", label: "Our story" },
-  { href: "/blog", label: "Blog" },
-];
+// Header text style from the design handoff: Jost 400 · 12px · uppercase · tracking 0.13em
+const navText = "text-xs tracking-[0.13em] uppercase";
 
-type LinksProps = { linkClass: string; activeClass: string; idleClass?: string; onNavigate?: () => void };
+type LinksProps = { linkClass: string; activeClass: string; idleClass?: string; onNavigate?: () => void; trailing?: React.ReactNode };
 
-function Links({ linkClass, activeClass, idleClass = "", onNavigate, active }: LinksProps & { active?: (href: string) => boolean }) {
-  return LINKS.map((l) => (
-    <Link key={l.href} href={l.href} onClick={onNavigate} className={`${linkClass} ${active?.(l.href) ? activeClass : idleClass}`}>
+function Links({ linkClass, activeClass, idleClass = "", onNavigate, trailing, active }: LinksProps & { active?: (href: string) => boolean }) {
+  return NAV_LINKS.map((l) => (
+    <Link
+      key={l.href}
+      href={l.href}
+      onClick={onNavigate}
+      aria-current={active?.(l.href) ? "page" : undefined}
+      className={`${linkClass} ${active?.(l.href) ? activeClass : idleClass}`}
+    >
       {l.label}
+      {trailing}
     </Link>
   ));
 }
@@ -31,11 +32,12 @@ function Links({ linkClass, activeClass, idleClass = "", onNavigate, active }: L
 /** Highlights the current page. Reads search params, so it renders inside <Suspense>. */
 function ActiveLinks(props: LinksProps) {
   const pathname = usePathname();
-  const category = useSearchParams().get("category");
+  const params = useSearchParams();
   const active = (href: string) => {
-    const [path, query] = href.split("?");
-    if (path === "/blog") return pathname.startsWith("/blog");
-    return path === pathname &&(query ? new URLSearchParams(query).get("category") : null) === category;
+    const [path, query = ""] = href.split("?");
+    if (path !== pathname) return false;
+    const want = new URLSearchParams(query);
+    return (want.get("category") ?? null) === params.get("category") && (want.get("sort") ?? null) === params.get("sort");
   };
   return <Links {...props} active={active} />;
 }
@@ -48,88 +50,151 @@ function NavLinks(props: LinksProps) {
   );
 }
 
-function SearchBox({ id, className }: { id: string; className: string }) {
+function SearchBox({ id, autoFocus, inputRef }: { id: string; autoFocus?: boolean; inputRef?: React.Ref<HTMLInputElement> }) {
   return (
-    <form action="/shop" role="search" className={`border border-line focus-within:border-plum ${className}`}>
+    <form action="/shop" role="search" className="flex border border-line bg-white focus-within:border-plum">
       <label htmlFor={id} className="sr-only">
         Search sarees
       </label>
-      <input id={id} name="q" type="search" enterKeyHint="search" placeholder="Search sarees" className="h-11 min-w-0 flex-1 bg-white px-3 text-base text-ink outline-none" />
-      <button aria-label="Search" className="grid w-11 shrink-0 cursor-pointer place-items-center text-plum">
+      <input
+        ref={inputRef}
+        id={id}
+        name="q"
+        type="search"
+        enterKeyHint="search"
+        autoFocus={autoFocus}
+        placeholder="Search sarees, colours, weaves"
+        className="h-12 min-w-0 flex-1 bg-white px-4 text-base text-ink outline-none"
+      />
+      <button aria-label="Search" className="grid w-12 shrink-0 cursor-pointer place-items-center text-plum">
         <Search className="size-[18px]" strokeWidth={1.8} />
       </button>
     </form>
   );
 }
 
+const iconButton = "relative grid size-11 shrink-0 place-items-center text-white transition-colors hover:text-gold-light";
+
 export function Header() {
   const items = useCart((s) => s.items);
   const mounted = useMounted();
-  const [open, setOpen] = useState(false);
+  const [menu, setMenu] = useState(false);
+  const [search, setSearch] = useState(false);
+  const searchInput = useRef<HTMLInputElement>(null);
   const count = mounted ? cartCount(items) : 0;
+  const close = () => {
+    setMenu(false);
+    setSearch(false);
+  };
 
-  // Close the menu with Escape and stop the page behind it from scrolling.
+  // Close panels with Escape; stop the page behind the menu from scrolling.
   useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    if (!menu && !search) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && close();
     document.addEventListener("keydown", onKey);
-    document.body.style.overflow = "hidden";
+    if (menu) document.body.style.overflow = "hidden";
+    if (search) searchInput.current?.focus();
     return () => {
       document.removeEventListener("keydown", onKey);
       document.body.style.overflow = "";
     };
-  }, [open]);
+  }, [menu, search]);
 
   return (
     <header className="sticky top-0 z-40">
-      <div className="relative z-10 bg-plum text-white pt-[env(safe-area-inset-top)]">
-      <div className="mx-auto flex max-w-[1360px] items-center justify-between gap-2 px-4 py-2 sm:px-6 lg:px-10">
-        <Link href="/" className="flex min-w-0 items-center gap-2.5 sm:gap-3" onClick={() => setOpen(false)}>
-          <Logo />
-        </Link>
+      {/* Top bar */}
+      <div className="bg-aubergine-dark px-4 pt-[env(safe-area-inset-top)] text-center text-gold-light">
+        <p className="mx-auto max-w-[1360px] truncate py-2 text-[12px] tracking-[0.04em] sm:text-[13px]">{ANNOUNCEMENT}</p>
+      </div>
 
-        <nav className="hidden items-center gap-1 lg:flex" aria-label="Main">
-          <NavLinks linkClass="border-b-2 px-3 py-2 text-base whitespace-nowrap transition-colors hover:border-gold-light" activeClass="border-gold-light" idleClass="border-transparent" />
-        </nav>
-
-        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-          <SearchBox id="search-desktop" className="hidden w-52 bg-white xl:flex" />
-          <Link href="/cart" className="btn-gold relative h-11 w-11 rounded-none px-0 sm:w-auto sm:px-5" aria-label={`Bag, ${count} items`}>
-            <ShoppingBag className="size-[18px]" strokeWidth={1.6} />
-            <span className="hidden sm:inline">Bag · {count}</span>
-            {count > 0 && (
-              <span className="absolute -top-1 -right-1 grid size-5 place-items-center rounded-full bg-white text-xs font-semibold text-plum sm:hidden">
-                {count}
-              </span>
-            )}
-          </Link>
+      <div className="relative z-10 bg-aubergine text-white">
+        <div className="mx-auto flex h-[68px] max-w-[1440px] items-center gap-2 px-3 sm:px-6 xl:gap-3 xl:px-8 min-[1440px]:px-10">
+          {/* Phones & tablets: menu button on the left */}
           <button
             type="button"
-            className="grid size-11 place-items-center border border-white/40 lg:hidden"
-            onClick={() => setOpen((v) => !v)}
-            aria-expanded={open}
+            className={`${iconButton} xl:hidden`}
+            onClick={() => {
+              setSearch(false);
+              setMenu((v) => !v);
+            }}
+            aria-expanded={menu}
             aria-label="Menu"
           >
-            {open ? <X className="size-5" /> : <Menu className="size-5" />}
+            {menu ? <X className="size-[22px]" strokeWidth={1.6} /> : <Menu className="size-[22px]" strokeWidth={1.6} />}
           </button>
+
+          <Link href="/" className="flex min-w-0 shrink-0 items-center max-xl:mx-auto" onClick={close} aria-label="Sri Meenakshi Silk House, home">
+            <Logo />
+          </Link>
+
+          <nav className="hidden flex-1 items-center justify-center xl:flex" aria-label="Main">
+            <NavLinks
+              linkClass={`text-xs tracking-[0.09em] uppercase border-b px-1.5 py-2 whitespace-nowrap transition-colors hover:text-gold-light min-[1440px]:px-3 min-[1440px]:tracking-[0.13em]`}
+              activeClass="border-gold-light text-gold-light"
+              idleClass="border-transparent"
+            />
+          </nav>
+
+          <div className="flex shrink-0 items-center">
+            <button
+              type="button"
+              className={iconButton}
+              onClick={() => {
+                setMenu(false);
+                setSearch((v) => !v);
+              }}
+              aria-expanded={search}
+              aria-label={search ? "Close search" : "Search"}
+            >
+              {search ? <X className="size-5" strokeWidth={1.6} /> : <Search className="size-5" strokeWidth={1.6} />}
+            </button>
+            <Link href="/cart" className={iconButton} aria-label={`Bag, ${count} items`} onClick={close}>
+              <ShoppingBag className="size-5" strokeWidth={1.6} />
+              {count > 0 && (
+                <span className="absolute top-1 right-0.5 grid size-[18px] place-items-center rounded-full bg-gold text-[11px] font-semibold text-royal">
+                  {count}
+                </span>
+              )}
+            </Link>
+          </div>
         </div>
       </div>
-      </div>
 
-      {open && (
+      {search && (
         <>
-          <div className="fixed inset-0 bg-ink/30 backdrop-blur-[2px] lg:hidden" onClick={() => setOpen(false)} aria-hidden />
+          <div className="fixed inset-0 bg-ink/30" onClick={close} aria-hidden />
+          <div className="absolute inset-x-0 top-full border-b border-line bg-mist px-4 py-4 shadow-lg sm:px-6">
+            <div className="mx-auto max-w-2xl">
+              <SearchBox id="search-panel" inputRef={searchInput} />
+            </div>
+          </div>
+        </>
+      )}
+
+      {menu && (
+        <>
+          <div className="fixed inset-0 bg-ink/30 backdrop-blur-[2px] xl:hidden" onClick={close} aria-hidden />
           <nav
-            className="absolute inset-x-0 top-full flex max-h-[calc(100dvh-100px)] flex-col overflow-y-auto bg-white p-3 shadow-xl lg:hidden"
+            className="absolute inset-x-0 top-full flex max-h-[calc(100dvh-110px)] flex-col overflow-y-auto bg-white px-5 pt-2 pb-5 shadow-xl xl:hidden"
             aria-label="Mobile"
           >
-            <SearchBox id="search-menu" className="mb-2 flex" />
-            <NavLinks linkClass="px-4 py-3.5 text-[17px] active:bg-soft" activeClass="bg-soft" onNavigate={() => setOpen(false)} />
-            <div className="mt-2 border-t border-line pt-3">
-              <Link href="/contact" onClick={() => setOpen(false)} className="flex items-center justify-center gap-2 bg-soft px-4 py-3 text-base">
-                <MessageCircle className="size-4" strokeWidth={1.6} /> Contact
+            <NavLinks
+              linkClass={`${navText} flex items-center justify-between border-b border-line py-4 text-[13px] text-ink`}
+              activeClass="text-plum"
+              onNavigate={close}
+              trailing={<ChevronRight className="size-4 text-muted" />}
+            />
+            <div className="mt-5 grid gap-2 sm:grid-cols-2">
+              <Link href="/video-call" onClick={close} className={`${navText} flex min-h-12 items-center justify-center gap-2 bg-plum px-4 font-medium text-white`}>
+                <Video className="size-4" strokeWidth={1.6} /> Book a video call
+              </Link>
+              <Link href="/contact" onClick={close} className={`${navText} flex min-h-12 items-center justify-center gap-2 border border-ink px-4 font-medium text-ink`}>
+                <MessageCircle className="size-4" strokeWidth={1.6} /> Contact us
               </Link>
             </div>
+            <Link href="/blog" onClick={close} className="mt-4 self-center py-2 text-sm text-muted underline underline-offset-4">
+              Read our blog
+            </Link>
           </nav>
         </>
       )}

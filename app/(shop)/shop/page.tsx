@@ -4,6 +4,28 @@ import { Suspense } from "react";
 import { ChevronDown, Search, SlidersHorizontal } from "lucide-react";
 import { getCategories, getFilterOptions, searchProducts, SORTS, type ShopFilters, type SortKey } from "@/lib/catalog";
 import { ProductCard, ProductGridSkeleton } from "@/components/shop/ProductCard";
+import { COMING_SOON } from "@/lib/nav";
+
+function ComingSoon({ title }: { title: string }) {
+  return (
+    <div className="mx-auto max-w-2xl py-10 text-center sm:py-16">
+      <p className="text-xs font-medium tracking-[0.2em] text-plum uppercase">Coming soon online</p>
+      <h1 className="h-display mt-3 text-4xl leading-tight sm:text-5xl">{title}</h1>
+      <p className="mt-4 text-base leading-relaxed text-muted">
+        We are adding our {title.toLowerCase()} to the website. Until then, visit our showroom in Mylapore, Chennai, or book a video call and
+        we will show you what we have in store.
+      </p>
+      <div className="mt-7 flex flex-col justify-center gap-3 sm:flex-row">
+        <Link href="/video-call" className="btn-primary">
+          Book a video call
+        </Link>
+        <Link href="/shop" className="btn-outline">
+          Shop sarees
+        </Link>
+      </div>
+    </div>
+  );
+}
 
 export const metadata: Metadata = {
   title: "Shop silk sarees",
@@ -52,8 +74,15 @@ export default function ShopPage({ searchParams }: PageProps<"/shop">) {
 }
 
 async function ShopContent({ searchParams }: { searchParams: Promise<SP> }) {
-  const f = parseFilters(await searchParams);
-  const [result, categories, options] = await Promise.all([searchProducts(f), getCategories(), getFilterOptions()]);
+  const requested = parseFilters(await searchParams);
+  const categories = await getCategories();
+  const known = categories.some((c) => c.slug === requested.category);
+  // Menu links for categories the shop hasn't created yet (see lib/nav.ts)
+  const soon = !known && requested.category ? COMING_SOON[requested.category] : undefined;
+  if (soon) return <ComingSoon title={soon.title} />;
+  // "Sarees" in the menu means every saree, unless the shop creates a "Sarees" category
+  const f = !known && requested.category === "sarees" ? { ...requested, category: undefined } : requested;
+  const [result, options] = await Promise.all([searchProducts(f), getFilterOptions()]);
   const current = categories.find((c) => c.slug === f.category);
   const activeFilters = [f.colour, f.occasion, f.min, f.max, f.inStock || undefined, f.sort !== "new" ? f.sort : undefined].filter(
     (v) => v !== undefined,
@@ -64,7 +93,7 @@ async function ShopContent({ searchParams }: { searchParams: Promise<SP> }) {
       <div className="mb-6 flex flex-col justify-between gap-4 sm:mb-8 sm:gap-5 lg:flex-row lg:items-end">
         <div>
           <h1 className="h-display text-3xl leading-none sm:text-5xl">
-            {current ? current.name : f.q ? <>Results for “{f.q}”</> : <>All sarees</>}
+            {current ? current.name : f.q ? <>Results for “{f.q}”</> : requested.category === "sarees" ? <>Sarees</> : <>All sarees</>}
           </h1>
           <p className="mt-2 text-base text-muted sm:mt-3 sm:text-base">
             {current?.description ?? "Handwoven silks, sourced directly from weaver families."} · {result.total}{" "}

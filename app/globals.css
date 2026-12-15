@@ -21,6 +21,8 @@
   --color-whatsapp: #1fa855; /* WhatsApp buttons only */
   --color-tint: #f6e9e6; /* Red Tint: hover on white tabs & chips */
   --color-danger: #8e1b1f; /* errors use Silk Red */
+  --color-aubergine: #3a1638; /* header (kept purple at the shop's request) */
+  --color-aubergine-dark: #2a0f28; /* top announcement bar */
 
   /* Same colours under the names used on the Our Story page */
   --color-silk: #8e1b1f;
