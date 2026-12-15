@@ -12,12 +12,14 @@ const MAX_PHOTOS = 15;
 type Props = {
   product?: Product;
   categories: Category[];
+  /** Pre-selected category for a new product (from Admin → Categories → Add product). */
+  defaultCategoryId?: string;
   action: (prev: ProductFormState, formData: FormData) => Promise<ProductFormState>;
 };
 
 const rupees = (paise?: number | null) => (paise == null ? "" : String(paise / 100));
 
-export function ProductForm({ product, categories, action }: Props) {
+export function ProductForm({ product, categories, defaultCategoryId, action }: Props) {
   const [state, formAction, pending] = useActionState(action, {});
   const [previews, setPreviews] = useState<string[]>([]);
   const [preparing, setPreparing] = useState(false);
@@ -143,11 +145,27 @@ export function ProductForm({ product, categories, action }: Props) {
               </select>
             </F>
             <F label="Category" name="categoryId">
-              <select id="categoryId" name="categoryId" defaultValue={product?.categoryId ?? ""} className="field">
+              <select id="categoryId" name="categoryId" defaultValue={product?.categoryId ?? defaultCategoryId ?? ""} className="field">
                 <option value="">No category</option>
-                {categories.map((c) => (
-                  <option key={c.id} value={c.id}>{c.name}</option>
-                ))}
+                {categories
+                  .filter((m) => !m.parentId)
+                  .map((m) => {
+                    const subs = categories.filter((c) => c.parentId === m.id);
+                    return subs.length === 0 ? (
+                      <option key={m.id} value={m.id}>
+                        {m.name}
+                      </option>
+                    ) : (
+                      <optgroup key={m.id} label={m.name}>
+                        <option value={m.id}>{m.name} (general)</option>
+                        {subs.map((c) => (
+                          <option key={c.id} value={c.id}>
+                            {c.name}
+                          </option>
+                        ))}
+                      </optgroup>
+                    );
+                  })}
               </select>
             </F>
             <F label="Selling price (₹)" name="price" error={err("price")}>

@@ -46,6 +46,27 @@
   --radius-3xl: 8px;
   --radius-card: 8px;
   --radius-panel: 8px;
+
+  --animate-fade-in: fade-in 200ms ease-out;
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/*
+ * Admin panel: purple instead of Silk Red. Every plum-based class inside the admin
+ * (sidebar, buttons, links, active tabs) picks this up; error red stays red.
+ */
+.admin-theme {
+  --color-plum: #3a1638;
+  --color-plum-soft: #2a0f28;
+  --color-tint: #f2e9f1;
 }
 
 @layer base {

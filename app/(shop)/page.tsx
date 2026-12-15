@@ -1,17 +1,11 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
-import { ArrowRight, Video } from "lucide-react";
+import { Video } from "lucide-react";
 import { getNewArrivals } from "@/lib/catalog";
 import { Hero, HeroSkeleton } from "@/components/shop/Hero";
 import { ProductCard, ProductGridSkeleton } from "@/components/shop/ProductCard";
-
-const CATEGORIES = [
-  { href: "/shop?category=kanchipuram", label: "Kanchipuram", img: "/brand/studio-orange.jpg" },
-  { href: "/shop?category=bridal", label: "Bridal", img: "/brand/bride-mustard.jpg" },
-  { href: "/shop?category=banarasi", label: "Banarasi", img: "/brand/teal.jpg" },
-  { href: "/shop?category=soft-silk", label: "Soft silk", img: "/brand/green-silver.jpg" },
-];
+import { ShopByCategory, ShopByCategorySkeleton } from "@/components/shop/ShopByCategory";
 
 const STEPS = [
   { img: "/brand/fabric-orange.jpg", title: "Woven by hand", text: "Every saree takes 80 to 200 hours on a traditional pit loom." },
@@ -64,32 +58,6 @@ export default function HomePage() {
       <div className="saree-border" aria-hidden />
 
       <section className="wrap mt-12 sm:mt-16">
-        <h2 className="h-display text-3xl sm:text-4xl">Shop by category</h2>
-        <div className="mt-6 grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
-          {CATEGORIES.map((c) => (
-            <Link key={c.href} href={c.href} className="group block border border-line bg-white">
-              <span className="relative block aspect-[4/5] overflow-hidden bg-soft">
-                <Image
-                  src={c.img}
-                  alt=""
-                  fill
-                  sizes="(min-width: 1024px) 25vw, 50vw"
-                  className="object-cover object-[50%_20%] transition-transform duration-500 group-hover:scale-[1.03]"
-                />
-              </span>
-              <span className="flex items-center justify-between gap-2 px-3 py-3 font-serif text-lg text-plum sm:px-4 sm:text-xl">
-                {c.label} <ArrowRight className="size-5 shrink-0 text-gold" strokeWidth={1.6} />
-              </span>
-            </Link>
-          ))}
-        </div>
-        <div className="mt-5 flex flex-wrap gap-3">
-          <Link href="/shop" className="btn-outline flex-1 sm:flex-none">All sarees</Link>
-          <Link href="/shop?max=15000" className="btn-outline flex-1 whitespace-nowrap sm:flex-none">Under ₹15,000</Link>
-        </div>
-      </section>
-
-      <section className="wrap mt-14 sm:mt-20">
         <div className="mb-6 flex items-end justify-between gap-4">
           <h2 className="h-display text-3xl sm:text-4xl">New arrivals</h2>
           <Link href="/shop" className="btn-outline hidden sm:inline-flex">
@@ -104,7 +72,13 @@ export default function HomePage() {
         </Link>
       </section>
 
-      <section className="mt-14 bg-plum text-white sm:mt-20">
+      <div className="mt-14 sm:mt-20">
+        <Suspense fallback={<ShopByCategorySkeleton />}>
+          <ShopByCategory />
+        </Suspense>
+      </div>
+
+      <section className="bg-plum text-white">
         <div className="wrap flex flex-col gap-6 py-10 sm:py-14 md:flex-row md:items-center md:justify-between">
           <div>
             <h2 className="h-display text-3xl text-white! sm:text-4xl">See the saree on a video call</h2>

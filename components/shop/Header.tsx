@@ -3,43 +3,114 @@
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
-import { ChevronRight, Menu, MessageCircle, Search, ShoppingBag, Video, X } from "lucide-react";
+import { ChevronRight, Menu, MessageCircle, Minus, Plus, Search, ShoppingBag, Video, X } from "lucide-react";
 import { Logo } from "@/components/Logo";
 import { cartCount, useCart } from "@/lib/cart-store";
 import { useMounted } from "@/lib/use-mounted";
-import { ANNOUNCEMENT, NAV_LINKS } from "@/lib/nav";
+import { ANNOUNCEMENT, navLinks, type NavLink } from "@/lib/nav";
 
 // Header text style from the design handoff: Jost 400 · 12px · uppercase · tracking 0.13em
 const navText = "text-xs tracking-[0.13em] uppercase";
 
-type LinksProps = { linkClass: string; activeClass: string; idleClass?: string; onNavigate?: () => void; trailing?: React.ReactNode };
+type LinksProps = { links: NavLink[]; linkClass: string; activeClass: string; idleClass?: string; onNavigate?: () => void };
+type Active = (href: string) => boolean;
 
-function Links({ linkClass, activeClass, idleClass = "", onNavigate, trailing, active }: LinksProps & { active?: (href: string) => boolean }) {
-  return NAV_LINKS.map((l) => (
+/** A link counts as current when it, or one of its sub-categories, is the page being shown. */
+const isCurrent = (l: NavLink, active?: Active) => !!active && (active(l.href) || (l.children ?? []).some((c) => active(c.href)));
+
+function Links({ links, linkClass, activeClass, idleClass = "", onNavigate, active }: LinksProps & { active?: Active }) {
+  return links.map((l) => (
     <Link
       key={l.href}
       href={l.href}
       onClick={onNavigate}
       aria-current={active?.(l.href) ? "page" : undefined}
-      className={`${linkClass} ${active?.(l.href) ? activeClass : idleClass}`}
+      className={`${linkClass} ${isCurrent(l, active) ? activeClass : idleClass}`}
     >
       {l.label}
-      {trailing}
     </Link>
   ));
 }
 
-/** Highlights the current page. Reads search params, so it renders inside <Suspense>. */
-function ActiveLinks(props: LinksProps) {
+/** Phone menu: categories with sub-categories open with a + button. */
+function DrawerLinks({ links, linkClass, activeClass, onNavigate, active }: LinksProps & { active?: Active }) {
+  const [open, setOpen] = useState<string | null>(null);
+  return links.map((l) => {
+    const current = isCurrent(l, active);
+    const kids = l.children ?? [];
+    const expanded = open === l.href;
+    return (
+      <div key={l.href} className="border-b border-line">
+        <div className="flex items-center">
+          <Link
+            href={l.href}
+            onClick={onNavigate}
+            aria-current={active?.(l.href) ? "page" : undefined}
+            className={`${linkClass} flex-1 ${current ? activeClass : ""}`}
+          >
+            {l.label}
+          </Link>
+          {kids.length > 0 ? (
+            <button
+              type="button"
+              onClick={() => setOpen(expanded ? null : l.href)}
+              aria-expanded={expanded}
+              aria-label={`${expanded ? "Hide" : "Show"} ${l.label} types`}
+              className="grid size-11 shrink-0 cursor-pointer place-items-center text-muted"
+            >
+              {expanded ? <Minus className="size-4" /> : <Plus className="size-4" />}
+            </button>
+          ) : (
+            <ChevronRight className="mr-3.5 size-4 shrink-0 text-muted" />
+          )}
+        </div>
+        {expanded && (
+          <div className="mb-3 ml-1 grid gap-0.5 border-l border-line pl-4">
+            <Link href={l.href} onClick={onNavigate} className="py-2.5 text-[15px] text-ink">
+              All {l.label.toLowerCase()}
+            </Link>
+            {kids.map((k) => (
+              <Link
+                key={k.href}
+                href={k.href}
+                onClick={onNavigate}
+                aria-current={active?.(k.href) ? "page" : undefined}
+                className={`py-2.5 text-[15px] ${active?.(k.href) ? "text-plum" : "text-muted"}`}
+              >
+                {k.label}
+              </Link>
+            ))}
+          </div>
+        )}
+      </div>
+    );
+  });
+}
+
+function useActive(): Active {
   const pathname = usePathname();
   const params = useSearchParams();
-  const active = (href: string) => {
+  return (href: string) => {
     const [path, query = ""] = href.split("?");
     if (path !== pathname) return false;
     const want = new URLSearchParams(query);
     return (want.get("category") ?? null) === params.get("category") && (want.get("sort") ?? null) === params.get("sort");
   };
-  return <Links {...props} active={active} />;
+}
+
+/** Highlights the current page. Reads search params, so it renders inside <Suspense>. */
+function ActiveLinks(props: LinksProps) {
+  return <Links {...props} active={useActive()} />;
+}
+function ActiveDrawerLinks(props: LinksProps) {
+  return <DrawerLinks {...props} active={useActive()} />;
+}
+function MobileLinks(props: LinksProps) {
+  return (
+    <Suspense fallback={<DrawerLinks {...props} />}>
+      <ActiveDrawerLinks {...props} />
+    </Suspense>
+  );
 }
 
 function NavLinks(props: LinksProps) {
@@ -75,7 +146,7 @@ function SearchBox({ id, autoFocus, inputRef }: { id: string; autoFocus?: boolea
 
 const iconButton = "relative grid size-11 shrink-0 place-items-center text-white transition-colors hover:text-gold-light";
 
-export function Header() {
+export function Header({ links = navLinks() }: { links?: NavLink[] }) {
   const items = useCart((s) => s.items);
   const mounted = useMounted();
   const [menu, setMenu] = useState(false);
@@ -129,6 +200,7 @@ export function Header() {
 
           <nav className="hidden flex-1 items-center justify-center xl:flex" aria-label="Main">
             <NavLinks
+              links={links}
               linkClass={`text-xs tracking-[0.09em] uppercase border-b px-1.5 py-2 whitespace-nowrap transition-colors hover:text-gold-light min-[1440px]:px-3 min-[1440px]:tracking-[0.13em]`}
               activeClass="border-gold-light text-gold-light"
               idleClass="border-transparent"
@@ -178,12 +250,7 @@ export function Header() {
             className="absolute inset-x-0 top-full flex max-h-[calc(100dvh-110px)] flex-col overflow-y-auto bg-white px-5 pt-2 pb-5 shadow-xl xl:hidden"
             aria-label="Mobile"
           >
-            <NavLinks
-              linkClass={`${navText} flex items-center justify-between border-b border-line py-4 text-[13px] text-ink`}
-              activeClass="text-plum"
-              onNavigate={close}
-              trailing={<ChevronRight className="size-4 text-muted" />}
-            />
+            <MobileLinks links={links} linkClass={`${navText} block py-4 text-[13px] text-ink`} activeClass="text-plum!" onNavigate={close} />
             <div className="mt-5 grid gap-2 sm:grid-cols-2">
               <Link href="/video-call" onClick={close} className={`${navText} flex min-h-12 items-center justify-center gap-2 bg-plum px-4 font-medium text-white`}>
                 <Video className="size-4" strokeWidth={1.6} /> Book a video call

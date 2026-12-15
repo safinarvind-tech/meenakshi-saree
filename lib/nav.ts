@@ -1,27 +1,40 @@
 /**
- * Main menu, from the design handoff (Dec 2026).
- * Kurtis, Women's, Men's and Swamy gifting link to categories the shop will add later: create a category in
- * Admin → Categories with exactly the name below and its products appear here. Until then the shop page
- * shows a friendly "coming soon" message for these (see COMING_SOON).
+ * Main menu, from the design handoff (Dec 2026):
+ * Shop all · Home · New arrivals · <main categories from Admin → Categories> · About us.
+ * The categories in the middle, their order and the short menu names all come from the admin.
  */
-export const NAV_LINKS = [
-  { href: "/shop", label: "Shop all" },
-  { href: "/", label: "Home" },
-  { href: "/shop?sort=new", label: "New arrivals" },
-  { href: "/shop?category=sarees", label: "Sarees" },
-  { href: "/shop?category=kurtis", label: "Kurtis" },
-  { href: "/shop?category=womens-wear", label: "Women's" },
-  { href: "/shop?category=mens-wear", label: "Men's" },
-  { href: "/shop?category=swamy-gifting-collections", label: "Swamy gifting collections" },
-  { href: "/our-story", label: "About us" },
+export type NavLink = { href: string; label: string; children?: { href: string; label: string }[] };
+export type NavCategory = { label: string; slug: string; children: { name: string; slug: string }[] };
+
+/** Used while the categories load, and if the database can't be reached. */
+const FALLBACK_CATEGORIES: NavCategory[] = [
+  { label: "Sarees", slug: "sarees", children: [] },
+  { label: "Kurtis", slug: "kurtis", children: [] },
+  { label: "Women's", slug: "womens-wear", children: [] },
+  { label: "Men's", slug: "mens-wear", children: [] },
+  { label: "Swamy gifting collections", slug: "swamy-gifting-collections", children: [] },
 ];
 
-/** Categories in the menu that may not exist yet. Key = web address the admin's category name creates. */
-export const COMING_SOON: Record<string, { title: string; name: string }> = {
-  kurtis: { title: "Kurtis", name: "Kurtis" },
-  "womens-wear": { title: "Women's wear", name: "Women's Wear" },
-  "mens-wear": { title: "Men's wear", name: "Men's Wear" },
-  "swamy-gifting-collections": { title: "Swamy gifting collections", name: "Swamy Gifting Collections" },
+export function navLinks(categories: NavCategory[] = FALLBACK_CATEGORIES): NavLink[] {
+  return [
+    { href: "/shop", label: "Shop all" },
+    { href: "/", label: "Home" },
+    { href: "/shop?sort=new", label: "New arrivals" },
+    ...categories.map((c) => ({
+      href: `/shop?category=${c.slug}`,
+      label: c.label,
+      children: c.children.map((s) => ({ href: `/shop?category=${s.slug}`, label: s.name })),
+    })),
+    { href: "/our-story", label: "About us" },
+  ];
+}
+
+/** Menu categories the shop may have deleted. Key = category web address. */
+export const COMING_SOON: Record<string, { title: string }> = {
+  kurtis: { title: "Kurtis" },
+  "womens-wear": { title: "Women's wear" },
+  "mens-wear": { title: "Men's wear" },
+  "swamy-gifting-collections": { title: "Swamy gifting collections" },
 };
 
 /** Shown in the top bar above the header. */

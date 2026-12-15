@@ -41,7 +41,7 @@ const COLUMNS = [
 
 export function Footer() {
   return (
-    <footer className="mt-16 bg-royal text-white sm:mt-24">
+    <footer className="mt-16 bg-aubergine text-white sm:mt-24">
       <div className="saree-border" aria-hidden />
       <div className="wrap pt-12 pb-[max(32px,env(safe-area-inset-bottom))]">
       <div className="grid grid-cols-2 gap-x-6 gap-y-10 sm:grid-cols-3 lg:grid-cols-[1.6fr_1fr_1fr_1fr] lg:gap-12">

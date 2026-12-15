@@ -38,7 +38,79 @@ async function cachedCategories() {
   "use cache";
   cacheTag(CATALOG_TAG);
   cacheLife("minutes");
-  return db.category.findMany({ orderBy: { sortOrder: "asc" } });
+  return db.category.findMany({ where: { visible: true }, orderBy: categoryOrder });
+}
+
+const categoryOrder = [{ sortOrder: "asc" as const }, { name: "asc" as const }];
+
+export type MenuCategory = { name: string; label: string; slug: string; children: { name: string; slug: string }[] };
+
+/** Main categories (and their sub-categories) switched on for the top menu. */
+export async function getMenuCategories(): Promise<MenuCategory[]> {
+  await connection();
+  return cachedMenuCategories();
+}
+async function cachedMenuCategories() {
+  "use cache";
+  cacheTag(CATALOG_TAG);
+  cacheLife("minutes");
+  const rows = await db.category.findMany({
+    where: { parentId: null, visible: true, showInMenu: true },
+    orderBy: categoryOrder,
+    select: {
+      name: true,
+      slug: true,
+      menuLabel: true,
+      children: { where: { visible: true, showInMenu: true }, orderBy: categoryOrder, select: { name: true, slug: true } },
+    },
+  });
+  return rows.map((r) => ({ name: r.name, label: r.menuLabel || r.name, slug: r.slug, children: r.children }));
+}
+
+export type CategoryPanel = { key: string; name: string; slug: string; total: number; products: ProductCardData[] };
+export type CategoryTab = { id: string; name: string; slug: string; panels: CategoryPanel[] };
+
+/**
+ * "Shop by Category" on the homepage: main categories as tabs, their sub-categories as chips, up to 8
+ * products each. Tabs and chips with no products are left out, so nothing on the homepage is empty.
+ */
+export async function getShopByCategory(perPanel = 8): Promise<CategoryTab[]> {
+  await connection();
+  return cachedShopByCategory(perPanel);
+}
+async function cachedShopByCategory(perPanel: number) {
+  "use cache";
+  cacheTag(CATALOG_TAG);
+  cacheLife("minutes");
+  const mains = await db.category.findMany({
+    where: { parentId: null, visible: true, showOnHome: true },
+    orderBy: categoryOrder,
+    select: {
+      id: true,
+      name: true,
+      slug: true,
+      children: { where: { visible: true }, orderBy: categoryOrder, select: { id: true, name: true, slug: true } },
+    },
+  });
+  const ids = mains.flatMap((m) => [m.id, ...m.children.map((c) => c.id)]);
+  if (ids.length === 0) return [];
+  const products = await db.product.findMany({
+    where: { status: "ACTIVE", categoryId: { in: ids } },
+    orderBy: { createdAt: "desc" },
+    take: 1000,
+    select: { ...cardSelect, categoryId: true },
+  });
+  const panel = (key: string, name: string, slug: string, catIds: string[]): CategoryPanel => {
+    const all = products.filter((p) => p.categoryId != null && catIds.includes(p.categoryId));
+    return { key, name, slug, total: all.length, products: all.slice(0, perPanel) };
+  };
+  return mains
+    .map((m) => {
+      const subs = m.children.map((c) => panel(c.id, c.name, c.slug, [c.id])).filter((p) => p.total > 0);
+      const whole = panel(m.id, m.name, m.slug, [m.id, ...m.children.map((c) => c.id)]);
+      return { id: m.id, name: m.name, slug: m.slug, panels: subs.length > 0 ? subs : whole.total > 0 ? [whole] : [] };
+    })
+    .filter((t) => t.panels.length > 0);
 }
 
 /** The banner switched on in the admin, or null. */
@@ -99,7 +171,8 @@ async function cachedSearch(f: ShopFilters) {
   cacheTag(CATALOG_TAG);
   cacheLife("minutes");
   const where: Prisma.ProductWhereInput = { status: "ACTIVE" };
-  if (f.category) where.category = { slug: f.category };
+  // A main category also shows the products of its sub-categories
+  if (f.category) where.category = { OR: [{ slug: f.category }, { parent: { slug: f.category } }] };
   if (f.colour) where.colour = { contains: f.colour, mode: "insensitive" };
   if (f.occasion) where.occasion = { equals: f.occasion, mode: "insensitive" };
   if (f.inStock) where.stock = { gt: 0 };

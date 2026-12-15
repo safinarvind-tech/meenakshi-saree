@@ -3,7 +3,7 @@ import Link from "next/link";
 import type { ProductCardData } from "@/lib/catalog";
 import { formatINR } from "@/lib/format";
 
-export function ProductCard({ product, priority = false }: { product: ProductCardData; priority?: boolean }) {
+export function ProductCard({ product, priority = false, eyebrow }: { product: ProductCardData; priority?: boolean; eyebrow?: string }) {
   const img = product.images[0];
   const soldOut = product.stock <= 0;
   return (
@@ -25,7 +25,8 @@ export function ProductCard({ product, priority = false }: { product: ProductCar
           <span className="absolute top-2 left-2 rounded-full bg-plum px-2.5 py-1 text-xs text-white sm:top-3 sm:left-3 sm:px-3 sm:py-1.5 sm:text-xs">{product.badge}</span>
         ) : null}
       </div>
-      <h3 className="mx-1.5 mt-3 line-clamp-2 font-serif text-[16px] leading-snug sm:mx-2.5 sm:mt-4 sm:text-[21px]">{product.name}</h3>
+      {eyebrow ? <p className="mx-1.5 mt-3 truncate text-[11px] tracking-[0.14em] text-muted uppercase sm:mx-2.5 sm:mt-4">{eyebrow}</p> : null}
+      <h3 className={`mx-1.5 line-clamp-2 font-serif text-[16px] leading-snug sm:mx-2.5 sm:text-[21px] ${eyebrow ? "mt-1" : "mt-3 sm:mt-4"}`}>{product.name}</h3>
       <div className="mx-1.5 mt-1.5 flex items-center justify-between gap-2 sm:mx-2.5 sm:mt-2">
         <div className="flex min-w-0 flex-wrap items-baseline gap-x-2">
           <span className="text-base font-medium sm:text-[17px]">{formatINR(product.price)}</span>

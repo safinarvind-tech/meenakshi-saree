@@ -84,6 +84,12 @@ async function ShopContent({ searchParams }: { searchParams: Promise<SP> }) {
   const f = !known && requested.category === "sarees" ? { ...requested, category: undefined } : requested;
   const [result, options] = await Promise.all([searchProducts(f), getFilterOptions()]);
   const current = categories.find((c) => c.slug === f.category);
+  const mains = categories.filter((c) => !c.parentId);
+  const main = current ? (current.parentId ? categories.find((c) => c.id === current.parentId) : current) : undefined;
+  const subs = main ? categories.filter((c) => c.parentId === main.id) : [];
+  // A category the shop has created but not filled yet
+  const filtered = f.q || f.colour || f.occasion || f.min != null || f.max != null || f.inStock;
+  if (current && result.total === 0 && !filtered) return <ComingSoon title={current.name} />;
   const activeFilters = [f.colour, f.occasion, f.min, f.max, f.inStock || undefined, f.sort !== "new" ? f.sort : undefined].filter(
     (v) => v !== undefined,
   ).length;
@@ -97,7 +103,7 @@ async function ShopContent({ searchParams }: { searchParams: Promise<SP> }) {
           </h1>
           <p className="mt-2 text-base text-muted sm:mt-3 sm:text-base">
             {current?.description ?? "Handwoven silks, sourced directly from weaver families."} · {result.total}{" "}
-            {result.total === 1 ? "saree" : "sarees"}
+            {!main || main.slug === "sarees" ? (result.total === 1 ? "saree" : "sarees") : result.total === 1 ? "item" : "items"}
           </p>
         </div>
         <form action="/shop" className="flex w-full max-w-md gap-2 xl:hidden" role="search">
@@ -117,12 +123,27 @@ async function ShopContent({ searchParams }: { searchParams: Promise<SP> }) {
         <Pill href={hrefWith(f, { category: undefined })} active={!f.category}>
           All
         </Pill>
-        {categories.map((c) => (
-          <Pill key={c.id} href={hrefWith(f, { category: c.slug })} active={f.category === c.slug}>
+        {mains.map((c) => (
+          <Pill key={c.id} href={hrefWith(f, { category: c.slug })} active={main?.id === c.id}>
             {c.name}
           </Pill>
         ))}
       </nav>
+      {main && subs.length > 0 && (
+        <nav
+          className="no-scrollbar -mx-4 -mt-2 mb-5 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:-mt-4 sm:mb-8 sm:flex-wrap sm:overflow-visible sm:px-0"
+          aria-label={`${main.name} types`}
+        >
+          <Chip href={hrefWith(f, { category: main.slug })} active={current?.id === main.id}>
+            All {main.name.toLowerCase()}
+          </Chip>
+          {subs.map((c) => (
+            <Chip key={c.id} href={hrefWith(f, { category: c.slug })} active={current?.id === c.id}>
+              {c.name}
+            </Chip>
+          ))}
+        </nav>
+      )}
 
       <div className="grid gap-5 sm:gap-8 lg:grid-cols-[250px_1fr]">
         {/* Filters (plain GET form, works without JavaScript) */}
@@ -239,6 +260,20 @@ function Pill({ href, active, children }: { href: string; active: boolean; child
       aria-current={active ? "page" : undefined}
       className={`shrink-0 rounded-lg border px-4 py-2 text-base whitespace-nowrap transition-colors sm:px-5 sm:py-2.5 ${
         active ? "border-plum bg-plum text-white" : "border-line bg-white hover:border-ink"
+      }`}
+    >
+      {children}
+    </Link>
+  );
+}
+
+function Chip({ href, active, children }: { href: string; active: boolean; children: React.ReactNode }) {
+  return (
+    <Link
+      href={href}
+      aria-current={active ? "page" : undefined}
+      className={`flex h-9 shrink-0 items-center rounded-full border px-4 text-sm whitespace-nowrap transition-colors ${
+        active ? "border-ink bg-ink text-white" : "border-line bg-white hover:bg-tint"
       }`}
     >
       {children}

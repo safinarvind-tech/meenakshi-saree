@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: { default: "Admin", template: "%s · 
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex min-h-screen bg-mist">
+    <div className="admin-theme flex min-h-screen bg-mist">
       <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col bg-plum p-5 text-paper lg:flex">
         <div className="mb-8 px-2">
           <Logo small />

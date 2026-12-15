@@ -13,18 +13,28 @@ export const metadata = { title: "Products" };
 export default function ProductsPage({ searchParams }: PageProps<"/admin/products">) {
   return (
     <>
-      <PageHeader
-        title="Products"
-        action={
-          <Link href="/admin/products/new" className="btn-primary">
-            <Plus className="size-4" /> Add saree
-          </Link>
-        }
-      />
+      <Suspense fallback={<PageHeader title="Products" />}>
+        <Header searchParams={searchParams} />
+      </Suspense>
       <Suspense fallback={<TableSkeleton />}>
         <ProductList searchParams={searchParams} />
       </Suspense>
     </>
+  );
+}
+
+async function Header({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const sp = await searchParams;
+  const category = typeof sp.category === "string" && sp.category !== "none" ? sp.category : undefined;
+  return (
+    <PageHeader
+      title="Products"
+      action={
+        <Link href={category ? `/admin/products/new?category=${category}` : "/admin/products/new"} className="btn-primary">
+          <Plus className="size-4" /> Add product
+        </Link>
+      }
+    />
   );
 }
 
@@ -34,10 +44,14 @@ async function ProductList({ searchParams }: { searchParams: Promise<Record<stri
   const status = typeof sp.status === "string" && ["DRAFT", "ACTIVE", "ARCHIVED"].includes(sp.status) ? (sp.status as ProductStatus) : undefined;
   const q = typeof sp.q === "string" ? sp.q.trim() : "";
   const lowStock = sp.stock === "low";
+  const category = typeof sp.category === "string" ? sp.category : "";
+  const categories = await db.category.findMany({ orderBy: [{ sortOrder: "asc" }, { name: "asc" }], select: { id: true, name: true, parentId: true } });
+  const inCategory = category ? categories.filter((c) => c.id === category || c.parentId === category).map((c) => c.id) : [];
 
   const where: Prisma.ProductWhereInput = {
     ...(status ? { status } : {}),
     ...(lowStock ? { stock: { lte: 1 }, status: "ACTIVE" } : {}),
+    ...(category === "none" ? { categoryId: null } : category ? { categoryId: { in: inCategory } } : {}),
     ...(q ? { OR: [{ name: { contains: q, mode: "insensitive" } }, { sku: { contains: q, mode: "insensitive" } }] } : {}),
   };
   const [products, counts] = await Promise.all([
@@ -65,7 +79,27 @@ async function ProductList({ searchParams }: { searchParams: Promise<Record<stri
         />
         <form className="mb-5 flex w-full gap-2 sm:w-auto">
           {status && <input type="hidden" name="status" value={status} />}
-          <input name="q" defaultValue={q} placeholder="Search name or SKU" className="field w-full py-2 sm:w-64" />
+          <select name="category" defaultValue={category} aria-label="Category" className="field w-auto max-w-[45%] py-2 sm:max-w-56">
+            <option value="">All categories</option>
+            {categories
+              .filter((m) => !m.parentId)
+              .map((m) => [
+                <option key={m.id} value={m.id}>
+                  {m.name}
+                </option>,
+                ...categories
+                  .filter((c) => c.parentId === m.id)
+                  .map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {"\u00a0\u00a0\u00a0"}
+                      {c.name}
+                    </option>
+                  )),
+              ])}
+            <option value="none">No category</option>
+          </select>
+          <input name="q" defaultValue={q} placeholder="Search name or SKU" className="field w-full py-2 sm:w-56" />
+          <button className="btn-outline shrink-0 px-4 py-2 text-sm">Show</button>
         </form>
       </div>
       {products.length === 0 ? (

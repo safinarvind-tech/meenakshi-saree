@@ -32,7 +32,7 @@ async function EditProduct({
   const created = (await searchParams).created === "1";
   const [product, categories] = await Promise.all([
     db.product.findUnique({ where: { id }, include: { images: { orderBy: { sortOrder: "asc" } } } }),
-    db.category.findMany({ orderBy: { sortOrder: "asc" } }),
+    db.category.findMany({ orderBy: [{ sortOrder: "asc" }, { name: "asc" }] }),
   ]);
   if (!product) notFound();
 

@@ -71,8 +71,20 @@ model Category {
   description String?
   image       String?
   sortOrder   Int       @default(0)
+  /// Empty for a main category (Sarees, Kurtis…); set for a sub-category (Kanchipuram under Sarees).
+  parentId    String?
+  parent      Category?  @relation("CategoryTree", fields: [parentId], references: [id], onDelete: SetNull)
+  children    Category[] @relation("CategoryTree")
+  /// Shorter name for the top menu, e.g. "Women's" for "Women's Wear".
+  menuLabel   String?
+  /// Off = hidden from the website (menu, filters, homepage); the admin still sees it.
+  visible     Boolean   @default(true)
+  showInMenu  Boolean   @default(true)
+  showOnHome  Boolean   @default(true)
   products    Product[]
   createdAt   DateTime  @default(now())
+
+  @@index([parentId])
 }
 
 enum ProductStatus {
