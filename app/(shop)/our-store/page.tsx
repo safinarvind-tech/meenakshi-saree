@@ -5,52 +5,58 @@ import { Suspense } from "react";
 import { MapPin, Phone, Video } from "lucide-react";
 import { getStoreInfo, mapsHref, prettyPhone, telHref, whatsappHref } from "@/lib/store";
 import { WhatsAppIcon } from "@/components/shop/SocialIcons";
+import { getStorePageContent } from "@/lib/pages";
 
 export const metadata: Metadata = {
   title: "Our store in Mylapore, Chennai",
   description: "Visit Sri Meenakshi Silk House on Ramakrishna Mutt Road, Mylapore, Chennai. Silk sarees, kurtis, women's and men's wear since 1972.",
 };
 
-const COUNTERS = ["Silk sarees", "Kurtis", "Women's wear", "Men's wear", "Swamy gifting collections"];
-
+/** Text and photo come from Admin → Pages → Our store; address and phone from Admin → Store details. */
 export default function OurStorePage() {
+  return (
+    <Suspense fallback={<div className="-mb-16 min-h-screen bg-mist sm:-mb-24" />}>
+      <StorePage />
+    </Suspense>
+  );
+}
+
+async function StorePage() {
+  const c = await getStorePageContent();
   return (
     <div className="-mb-16 bg-mist sm:-mb-24">
       <section className="wrap grid items-center gap-8 pt-8 pb-14 sm:pt-14 lg:grid-cols-[1fr_1.1fr] lg:gap-16 lg:pb-[88px]">
         <div>
-          <p className="text-xs font-medium tracking-[0.2em] text-plum uppercase">Since 1972 · Mylapore, Chennai</p>
-          <h1 className="h-display mt-3 text-4xl leading-[1.08] text-balance sm:text-[56px]">Come and see us</h1>
-          <p className="mt-5 max-w-xl text-[17px] leading-relaxed text-muted">
-            Our family has welcomed customers to the store for three generations. Take your time, hold the silk in daylight, and let us open
-            the cupboards for you.
-          </p>
+          {c.eyebrow && <p className="text-xs font-medium tracking-[0.2em] text-plum uppercase">{c.eyebrow}</p>}
+          <h1 className="h-display mt-3 text-4xl leading-[1.08] text-balance sm:text-[56px]">{c.heading}</h1>
+          {c.intro && <p className="mt-5 max-w-xl text-[17px] leading-relaxed text-muted">{c.intro}</p>}
           <Suspense fallback={<div className="mt-8 h-48" />}>
             <Details />
           </Suspense>
         </div>
-        <div className="relative aspect-[4/3.2] overflow-hidden rounded-[20px] bg-soft">
-          <Image src="/brand/stack.jpg" alt="Folded silk sarees with gold zari borders at our store" fill priority sizes="(min-width: 1024px) 50vw, 100vw" className="object-cover" />
-        </div>
+        {c.photo && (
+          <div className="relative aspect-[4/3.2] overflow-hidden rounded-[20px] bg-soft">
+            <Image src={c.photo} alt={c.photoAlt} fill priority sizes="(min-width: 1024px) 50vw, 100vw" className="object-cover" />
+          </div>
+        )}
       </section>
 
       <section className="bg-soft py-14 sm:py-[88px]">
         <div className="wrap grid gap-10 lg:grid-cols-2 lg:gap-16">
           <div>
-            <h2 className="h-display text-[30px] leading-tight sm:text-[42px]">What you will find</h2>
+            <h2 className="h-display text-[30px] leading-tight sm:text-[42px]">{c.findHeading}</h2>
             <ul className="mt-6 divide-y divide-line border-y border-line">
-              {COUNTERS.map((c) => (
-                <li key={c} className="py-3.5 font-serif text-xl">
-                  {c}
+              {c.findItems.map((item) => (
+                <li key={item} className="py-3.5 font-serif text-xl">
+                  {item}
                 </li>
               ))}
             </ul>
           </div>
           <div className="rounded-2xl bg-white p-6 sm:p-8">
             <Video className="size-7 text-plum" strokeWidth={1.5} />
-            <h2 className="mt-4 font-serif text-3xl">Can&apos;t come to Mylapore?</h2>
-            <p className="mt-3 leading-relaxed text-muted">
-              Book a video call and we will show you sarees live, in daylight, side by side, just as we would in the store.
-            </p>
+            <h2 className="mt-4 font-serif text-3xl">{c.callHeading}</h2>
+            <p className="mt-3 leading-relaxed text-muted">{c.callText}</p>
             <Link href="/video-call" className="btn-primary mt-6">
               Book a video call
             </Link>

@@ -18,6 +18,7 @@ export async function generateMetadata({ params }: PageProps<"/product/[slug]">)
   return {
     title: product.seoTitle || product.name,
     description,
+    keywords: product.seoKeywords ? product.seoKeywords.split(",").map((k) => k.trim()).filter(Boolean) : undefined,
     openGraph: { title: product.name, description, images: product.images[0] ? [product.images[0].url] : [] },
   };
 }

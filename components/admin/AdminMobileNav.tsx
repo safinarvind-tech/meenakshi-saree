@@ -4,9 +4,10 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Suspense, useState } from "react";
 import {
-  CalendarClock,
   ExternalLink,
+  FileText,
   FolderTree,
+  HelpCircle,
   ImageIcon,
   KeyRound,
   LayoutDashboard,
@@ -27,12 +28,13 @@ const TABS = [
   { href: "/admin", label: "Home", icon: LayoutDashboard },
   { href: "/admin/orders", label: "Orders", icon: ShoppingCart },
   { href: "/admin/products", label: "Products", icon: Package },
-  { href: "/admin/bookings", label: "Calls", icon: CalendarClock },
+  { href: "/admin/categories", label: "Categories", icon: FolderTree },
 ];
 const MORE = [
   { href: "/admin/banners", label: "Banners", icon: ImageIcon },
   { href: "/admin/blog", label: "Blog", icon: Newspaper },
-  { href: "/admin/categories", label: "Categories", icon: FolderTree },
+  { href: "/admin/pages", label: "Pages", icon: FileText },
+  { href: "/admin/faqs", label: "FAQs", icon: HelpCircle },
   { href: "/admin/stories", label: "Customer stories", icon: MessageSquareQuote },
   { href: "/admin/store", label: "Store details", icon: Store },
   { href: "/admin/coupons", label: "Coupons", icon: Tag },

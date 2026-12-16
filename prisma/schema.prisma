@@ -118,6 +118,8 @@ model Product {
   badge          String?        // New, Bestseller, Limited…
   seoTitle       String?
   seoDescription String?
+  /// Comma-separated search keywords, used for Google and the shop search
+  seoKeywords    String         @default("")
   images         ProductImage[]
   orderItems     OrderItem[]
   wishlistedBy   WishlistItem[]
@@ -344,4 +346,25 @@ model StoreSettings {
   facebookUrl  String   @default("")
   youtubeUrl   String   @default("")
   updatedAt    DateTime @updatedAt
+}
+
+/// Editable page text (Our Story, Our Store), edited in Admin → Pages. Missing fields fall back to the defaults in lib/pages.ts.
+model PageContent {
+  slug      String   @id
+  data      Json
+  updatedAt DateTime @updatedAt
+}
+
+/// Question and answer on the FAQ page, edited in Admin → FAQs.
+model Faq {
+  id        String   @id @default(cuid())
+  question  String
+  answer    String
+  linkLabel String   @default("")
+  linkHref  String   @default("")
+  visible   Boolean  @default(true)
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+
+  @@index([visible, sortOrder])
 }

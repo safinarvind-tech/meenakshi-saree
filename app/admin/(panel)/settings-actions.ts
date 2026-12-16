@@ -149,10 +149,3 @@ export async function toggleCoupon(couponId: string) {
   revalidatePath("/admin/coupons");
 }
 
-// ───── Video-call bookings ─────
-
-export async function setBookingStatus(bookingId: string, status: "CONFIRMED" | "COMPLETED" | "CANCELLED") {
-  await requireAdmin();
-  await db.videoCallBooking.update({ where: { id: bookingId }, data: { status } });
-  revalidatePath("/admin/bookings");
-}

@@ -106,7 +106,7 @@ async function ShopContent({ searchParams }: { searchParams: Promise<SP> }) {
             {!main || main.slug === "sarees" ? (result.total === 1 ? "saree" : "sarees") : result.total === 1 ? "item" : "items"}
           </p>
         </div>
-        <form action="/shop" className="flex w-full max-w-md gap-2 xl:hidden" role="search">
+        <form action="/shop" className="flex w-full max-w-md gap-2" role="search">
           {f.category ? <input type="hidden" name="category" value={f.category} /> : null}
           <label htmlFor="q" className="sr-only">
             Search sarees

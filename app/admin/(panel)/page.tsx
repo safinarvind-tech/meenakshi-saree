@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { AlertTriangle, CalendarClock, IndianRupee, Package, ShoppingCart } from "lucide-react";
+import { AlertTriangle, IndianRupee, Layers, Package, ShoppingCart } from "lucide-react";
 import { db } from "@/lib/db";
 import { requireAdmin } from "@/lib/session";
 import { releaseAbandonedOrders } from "@/lib/orders";
@@ -28,12 +28,12 @@ async function Dashboard() {
   const days30 = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
   const live = { status: { notIn: ["CANCELLED" as const] } };
 
-  const [today, month, toProcess, lowStock, bookings, recent] = await Promise.all([
+  const [today, month, toProcess, lowStock, onSale, recent] = await Promise.all([
     db.order.aggregate({ where: { ...live, createdAt: { gte: todayIST } }, _count: true, _sum: { total: true } }),
     db.order.aggregate({ where: { ...live, createdAt: { gte: days30 } }, _count: true, _sum: { total: true } }),
     db.order.count({ where: { status: { in: ["PENDING", "CONFIRMED", "PACKED"] } } }),
     db.product.findMany({ where: { status: "ACTIVE", stock: { lte: 1 } }, select: { id: true, name: true, stock: true }, take: 8 }),
-    db.videoCallBooking.count({ where: { status: "REQUESTED" } }),
+    db.product.count({ where: { status: "ACTIVE" } }),
     db.order.findMany({ orderBy: { createdAt: "desc" }, take: 8 }),
   ]);
 
@@ -41,7 +41,7 @@ async function Dashboard() {
     { label: "Today's orders", value: String(today._count), sub: formatINR(today._sum.total ?? 0), icon: ShoppingCart, href: "/admin/orders" },
     { label: "Last 30 days", value: formatINR(month._sum.total ?? 0), sub: `${month._count} orders`, icon: IndianRupee, href: "/admin/orders" },
     { label: "To process", value: String(toProcess), sub: "Pending, confirmed, packed", icon: Package, href: "/admin/orders?status=PENDING" },
-    { label: "Video calls", value: String(bookings), sub: "Waiting for confirmation", icon: CalendarClock, href: "/admin/bookings" },
+    { label: "On the website", value: String(onSale), sub: onSale === 1 ? "Product for sale" : "Products for sale", icon: Layers, href: "/admin/products" },
   ];
 
   return (

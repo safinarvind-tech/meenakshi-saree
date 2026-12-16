@@ -34,13 +34,6 @@ export function ProductCard({ product, priority = false, eyebrow }: { product: P
             <s className="text-xs text-muted sm:text-sm">{formatINR(product.compareAtPrice)}</s>
           ) : null}
         </div>
-        {product.colourHex ? (
-          <span
-            className="size-4 shrink-0 rounded-full border-2 border-white shadow-[0_0_0_1px_var(--color-line)]"
-            style={{ background: product.colourHex }}
-            title={product.colour ?? undefined}
-          />
-        ) : null}
       </div>
     </Link>
   );

@@ -190,6 +190,7 @@ async function cachedSearch(f: ShopFilters) {
       { description: { contains: f.q, mode: "insensitive" } },
       { colour: { contains: f.q, mode: "insensitive" } },
       { detailsText: { contains: f.q, mode: "insensitive" } },
+      { seoKeywords: { contains: f.q, mode: "insensitive" } },
     ];
   }
   const page = Math.max(1, f.page ?? 1);

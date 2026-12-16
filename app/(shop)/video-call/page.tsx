@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { VideoCallForm } from "@/components/shop/VideoCallForm";
+import { getStoreInfo, whatsappHref } from "@/lib/store";
 
 export const metadata: Metadata = {
   title: "Video-call shopping",
@@ -12,7 +13,8 @@ export const metadata: Metadata = {
 async function FormWithDate() {
   await connection();
   const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
-  return <VideoCallForm minDate={today} />;
+  const store = await getStoreInfo();
+  return <VideoCallForm minDate={today} whatsappUrl={whatsappHref(store.whatsapp)} />;
 }
 
 export default function VideoCallPage() {
@@ -26,8 +28,8 @@ export default function VideoCallPage() {
           See it live, before you buy.
         </h1>
         <p className="mt-5 max-w-lg text-lg leading-relaxed text-muted">
-          Book a free WhatsApp video call. We&apos;ll show you sarees in natural light, compare colours and borders, and help you choose, just like
-          visiting our store.
+          Book a free WhatsApp video call. Tell us when suits you and send it on WhatsApp. We&apos;ll show you sarees in natural light, compare
+          colours and borders, and help you choose, just like visiting our store.
         </p>
         <div className="mt-8">
           <Suspense fallback={<div className="h-80 animate-pulse rounded-2xl bg-white" />}>

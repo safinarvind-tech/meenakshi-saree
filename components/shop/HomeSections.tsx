@@ -1,4 +1,6 @@
 import Image from "next/image";
+import Link from "next/link";
+import { Video } from "lucide-react";
 import { getStoreInfo, getTestimonials, whatsappHref } from "@/lib/store";
 import { FacebookIcon, InstagramIcon, WhatsAppIcon, YouTubeIcon } from "@/components/shop/SocialIcons";
 import { StoriesCarousel } from "@/components/shop/StoriesCarousel";
@@ -16,8 +18,7 @@ const STEPS = [
   { n: "03", title: "Make your move", text: "Move forward with confidence." },
 ];
 
-export async function VideoCallSection() {
-  const store = await getStoreInfo();
+export function VideoCallSection() {
   return (
     <section className="bg-mist py-14 sm:py-[88px]">
       <div className="wrap grid items-center gap-10 lg:grid-cols-[1fr_1.05fr] lg:gap-16">
@@ -52,14 +53,9 @@ export async function VideoCallSection() {
               </li>
             ))}
           </ol>
-          <a
-            href={whatsappHref(store.whatsapp, "Hi, I'd like to book a video call.")}
-            target="_blank"
-            rel="noopener noreferrer"
-            className={`${whatsappBtn} mt-7 w-full sm:w-auto`}
-          >
-            <WhatsAppIcon className="size-[18px]" /> WhatsApp us
-          </a>
+          <Link href="/video-call" className="btn-primary mt-7 w-full text-[13px] tracking-[0.12em] uppercase sm:w-auto">
+            <Video className="size-[18px]" /> Book a video call
+          </Link>
         </div>
       </div>
     </section>

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Suspense } from "react";
-import { CalendarClock, ExternalLink, FolderTree, ImageIcon, LayoutDashboard, MessageSquareQuote, Newspaper, Package, ShoppingCart, Store, Tag, Users } from "lucide-react";
+import { ExternalLink, FileText, FolderTree, HelpCircle, ImageIcon, LayoutDashboard, MessageSquareQuote, Newspaper, Package, ShoppingCart, Store, Tag, Users } from "lucide-react";
 
 const ITEMS = [
   { href: "/admin", label: "Dashboard", icon: LayoutDashboard },
@@ -12,10 +12,11 @@ const ITEMS = [
   { href: "/admin/banners", label: "Banners", icon: ImageIcon },
   { href: "/admin/blog", label: "Blog", icon: Newspaper },
   { href: "/admin/categories", label: "Categories", icon: FolderTree },
+  { href: "/admin/pages", label: "Pages", icon: FileText },
+  { href: "/admin/faqs", label: "FAQs", icon: HelpCircle },
   { href: "/admin/stories", label: "Customer stories", icon: MessageSquareQuote },
   { href: "/admin/store", label: "Store details", icon: Store },
   { href: "/admin/coupons", label: "Coupons", icon: Tag },
-  { href: "/admin/bookings", label: "Video calls", icon: CalendarClock },
   { href: "/admin/customers", label: "Customers", icon: Users },
 ];
 
