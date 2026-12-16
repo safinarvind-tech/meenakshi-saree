@@ -318,3 +318,30 @@ model RateLimit {
 
   @@index([resetAt])
 }
+
+/// Customer photo and words, shown in "From our customers" on the homepage.
+model Testimonial {
+  id        String   @id @default(cuid())
+  name      String
+  quote     String
+  /// Optional, e.g. "Bridal Kanjivaram · Wedding"
+  detail    String   @default("")
+  photo     String?
+  visible   Boolean  @default(true)
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+
+  @@index([visible, sortOrder])
+}
+
+/// Shop contact details and social links, edited in Admin → Store details. One row, id "store".
+model StoreSettings {
+  id           String   @id @default("store")
+  address      String   @default("")
+  phone        String   @default("")
+  whatsapp     String   @default("")
+  instagramUrl String   @default("")
+  facebookUrl  String   @default("")
+  youtubeUrl   String   @default("")
+  updatedAt    DateTime @updatedAt
+}

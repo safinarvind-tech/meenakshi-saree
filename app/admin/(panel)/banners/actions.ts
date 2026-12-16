@@ -67,13 +67,10 @@ export async function saveBanner(bannerId: string | null, _prev: BannerState, fo
   return { ok: true };
 }
 
-/** Show this banner on the homepage (and hide the one shown before). */
+/** Add this banner to the homepage slideshow. */
 export async function showBanner(bannerId: string) {
   await requireAdmin(["OWNER", "MANAGER"]);
-  await db.$transaction([
-    db.banner.updateMany({ where: { active: true }, data: { active: false } }),
-    db.banner.updateMany({ where: { id: bannerId }, data: { active: true } }),
-  ]);
+  await db.banner.updateMany({ where: { id: bannerId }, data: { active: true } });
   refreshCatalog();
   revalidatePath("/admin/banners");
   revalidatePath("/");

@@ -72,7 +72,7 @@ export type CategoryTab = { id: string; name: string; slug: string; panels: Cate
 
 /**
  * "Shop by Category" on the homepage: main categories as tabs, their sub-categories as chips, up to 8
- * products each. Tabs and chips with no products are left out, so nothing on the homepage is empty.
+ * products each. It lists the same categories as the top menu; empty ones show a "coming soon" note.
  */
 export async function getShopByCategory(perPanel = 8): Promise<CategoryTab[]> {
   await connection();
@@ -106,23 +106,25 @@ async function cachedShopByCategory(perPanel: number) {
   };
   return mains
     .map((m) => {
-      const subs = m.children.map((c) => panel(c.id, c.name, c.slug, [c.id])).filter((p) => p.total > 0);
+      const subs = m.children.map((c) => panel(c.id, c.name, c.slug, [c.id]));
       const whole = panel(m.id, m.name, m.slug, [m.id, ...m.children.map((c) => c.id)]);
-      return { id: m.id, name: m.name, slug: m.slug, panels: subs.length > 0 ? subs : whole.total > 0 ? [whole] : [] };
-    })
-    .filter((t) => t.panels.length > 0);
+      // Products put straight into the main category (not a sub-category) get an "All" chip first
+      const direct = products.some((p) => p.categoryId === m.id);
+      const panels = subs.length === 0 ? [whole] : direct ? [{ ...whole, name: `All ${m.name}` }, ...subs] : subs;
+      return { id: m.id, name: m.name, slug: m.slug, panels };
+    });
 }
 
-/** The banner switched on in the admin, or null. */
-export async function getActiveBanner() {
+/** Banners switched on in the admin, newest first. They play as a slideshow on the homepage. */
+export async function getActiveBanners() {
   await connection();
-  return cachedActiveBanner();
+  return cachedActiveBanners();
 }
-async function cachedActiveBanner() {
+async function cachedActiveBanners() {
   "use cache";
   cacheTag(CATALOG_TAG);
   cacheLife("minutes");
-  return db.banner.findFirst({ where: { active: true }, orderBy: { createdAt: "desc" } });
+  return db.banner.findMany({ where: { active: true }, orderBy: { createdAt: "desc" }, take: 8 });
 }
 
 export async function getNewArrivals(limit = 8) {

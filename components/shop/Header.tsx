@@ -7,7 +7,7 @@ import { ChevronRight, Menu, MessageCircle, Minus, Plus, Search, ShoppingBag, Vi
 import { Logo } from "@/components/Logo";
 import { cartCount, useCart } from "@/lib/cart-store";
 import { useMounted } from "@/lib/use-mounted";
-import { ANNOUNCEMENT, navLinks, type NavLink } from "@/lib/nav";
+import { navLinks, type NavLink } from "@/lib/nav";
 
 // Header text style from the design handoff: Jost 400 · 12px · uppercase · tracking 0.13em
 const navText = "text-xs tracking-[0.13em] uppercase";
@@ -18,18 +18,51 @@ type Active = (href: string) => boolean;
 /** A link counts as current when it, or one of its sub-categories, is the page being shown. */
 const isCurrent = (l: NavLink, active?: Active) => !!active && (active(l.href) || (l.children ?? []).some((c) => active(c.href)));
 
+/** Desktop menu. Items with sub-pages open a list on hover (or keyboard focus); the word itself still opens its page. */
 function Links({ links, linkClass, activeClass, idleClass = "", onNavigate, active }: LinksProps & { active?: Active }) {
-  return links.map((l) => (
-    <Link
-      key={l.href}
-      href={l.href}
-      onClick={onNavigate}
-      aria-current={active?.(l.href) ? "page" : undefined}
-      className={`${linkClass} ${isCurrent(l, active) ? activeClass : idleClass}`}
-    >
-      {l.label}
-    </Link>
-  ));
+  return links.map((l) => {
+    const kids = l.children ?? [];
+    const link = (
+      <Link
+        href={l.href}
+        onClick={onNavigate}
+        aria-current={active?.(l.href) ? "page" : undefined}
+        aria-haspopup={kids.length > 0 ? "true" : undefined}
+        className={`${linkClass} ${isCurrent(l, active) ? activeClass : idleClass}`}
+      >
+        {l.label}
+      </Link>
+    );
+    if (kids.length === 0) return <div key={l.href}>{link}</div>;
+    return (
+      <div key={l.href} className="group relative">
+        {link}
+        <div className="invisible absolute top-full left-1/2 z-20 -translate-x-1/2 pt-3 opacity-0 transition-opacity duration-150 group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100">
+          <ul className="min-w-56 border-t-2 border-gold bg-white py-3 text-ink shadow-[0_18px_40px_rgba(42,30,26,0.18)]">
+            {l.allLabel && (
+              <li>
+                <Link href={l.href} onClick={onNavigate} className="block px-6 py-2.5 text-[15px] font-medium whitespace-nowrap hover:bg-tint hover:text-plum">
+                  {l.allLabel}
+                </Link>
+              </li>
+            )}
+            {kids.map((k) => (
+              <li key={k.href}>
+                <Link
+                  href={k.href}
+                  onClick={onNavigate}
+                  aria-current={active?.(k.href) ? "page" : undefined}
+                  className={`block px-6 py-2.5 text-[15px] whitespace-nowrap hover:bg-tint hover:text-plum ${active?.(k.href) ? "text-plum" : ""}`}
+                >
+                  {k.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    );
+  });
 }
 
 /** Phone menu: categories with sub-categories open with a + button. */
@@ -66,9 +99,11 @@ function DrawerLinks({ links, linkClass, activeClass, onNavigate, active }: Link
         </div>
         {expanded && (
           <div className="mb-3 ml-1 grid gap-0.5 border-l border-line pl-4">
-            <Link href={l.href} onClick={onNavigate} className="py-2.5 text-[15px] text-ink">
-              All {l.label.toLowerCase()}
-            </Link>
+            {l.allLabel && (
+              <Link href={l.href} onClick={onNavigate} className="py-2.5 text-[15px] text-ink">
+                {l.allLabel}
+              </Link>
+            )}
             {kids.map((k) => (
               <Link
                 key={k.href}
@@ -173,12 +208,7 @@ export function Header({ links = navLinks() }: { links?: NavLink[] }) {
 
   return (
     <header className="sticky top-0 z-40">
-      {/* Top bar */}
-      <div className="bg-aubergine-dark px-4 pt-[env(safe-area-inset-top)] text-center text-gold-light">
-        <p className="mx-auto max-w-[1360px] truncate py-2 text-[12px] tracking-[0.04em] sm:text-[13px]">{ANNOUNCEMENT}</p>
-      </div>
-
-      <div className="relative z-10 bg-aubergine text-white">
+      <div className="relative z-10 bg-aubergine pt-[env(safe-area-inset-top)] text-white">
         <div className="mx-auto flex h-[68px] max-w-[1440px] items-center gap-2 px-3 sm:px-6 xl:gap-3 xl:px-8 min-[1440px]:px-10">
           {/* Phones & tablets: menu button on the left */}
           <button
@@ -247,7 +277,7 @@ export function Header({ links = navLinks() }: { links?: NavLink[] }) {
         <>
           <div className="fixed inset-0 bg-ink/30 backdrop-blur-[2px] xl:hidden" onClick={close} aria-hidden />
           <nav
-            className="absolute inset-x-0 top-full flex max-h-[calc(100dvh-110px)] flex-col overflow-y-auto bg-white px-5 pt-2 pb-5 shadow-xl xl:hidden"
+            className="absolute inset-x-0 top-full flex max-h-[calc(100dvh-68px)] flex-col overflow-y-auto bg-white px-5 pt-2 pb-5 shadow-xl xl:hidden"
             aria-label="Mobile"
           >
             <MobileLinks links={links} linkClass={`${navText} block py-4 text-[13px] text-ink`} activeClass="text-plum!" onNavigate={close} />

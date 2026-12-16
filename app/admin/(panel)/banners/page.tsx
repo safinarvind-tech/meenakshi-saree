@@ -12,7 +12,9 @@ export const metadata = { title: "Banners" };
 export default function BannersPage() {
   return (
     <>
-      <PageHeader title="Homepage banner">One banner shows at a time. Save as many as you like and switch when you want.</PageHeader>
+      <PageHeader title="Homepage banners">
+        Every banner switched on plays in the homepage slideshow, newest first, changing every 6 seconds.
+      </PageHeader>
       <Suspense fallback={<TableSkeleton />}>
         <Banners />
       </Suspense>
@@ -30,7 +32,7 @@ async function Banners() {
         <BannerForm action={saveBanner.bind(null, null)} />
       </Card>
       {!banners.some((b) => b.active) && (
-        <p className="rounded-2xl bg-white p-4 text-sm text-muted">No banner is switched on, so the homepage shows the standard “Silk that feels like home” banner.</p>
+        <p className="rounded-2xl bg-white p-4 text-sm text-muted">No banner is switched on, so the homepage plays the 4 standard slides (“Silk that feels like home”, the wedding edit, new arrivals and video call). Switch on your own banners to replace them.</p>
       )}
       {banners.length === 0 ? (
         <Empty>No banners saved yet.</Empty>
@@ -46,11 +48,11 @@ async function Banners() {
                 <p className="truncate text-sm text-muted">
                   {b.kind === "AD" ? "Ready-made ad" : "Photo with text"} · opens {b.link}
                 </p>
-                {b.active && <span className="mt-2 inline-block rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-medium text-emerald-800">Showing on homepage</span>}
+                {b.active && <span className="mt-2 inline-block rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-medium text-emerald-800">In the slideshow</span>}
               </div>
               <div className="flex shrink-0 items-center gap-3">
                 <form action={(b.active ? hideBanner : showBanner).bind(null, b.id)}>
-                  <button className={`${b.active ? "btn-outline" : "btn-primary"} px-4 py-2 text-sm`}>{b.active ? "Hide" : "Show on homepage"}</button>
+                  <button className={`${b.active ? "btn-outline" : "btn-primary"} px-4 py-2 text-sm`}>{b.active ? "Remove from slideshow" : "Add to slideshow"}</button>
                 </form>
                 <form action={deleteBanner.bind(null, b.id)}>
                   <ConfirmButton message={`Delete the banner “${b.title}”?`} className="px-2 py-2 text-sm text-danger hover:underline">

@@ -3,8 +3,8 @@
  * Shop all · Home · New arrivals · <main categories from Admin → Categories> · About us.
  * The categories in the middle, their order and the short menu names all come from the admin.
  */
-export type NavLink = { href: string; label: string; children?: { href: string; label: string }[] };
-export type NavCategory = { label: string; slug: string; children: { name: string; slug: string }[] };
+export type NavLink = { href: string; label: string; allLabel?: string; children?: { href: string; label: string }[] };
+export type NavCategory = { name?: string; label: string; slug: string; children: { name: string; slug: string }[] };
 
 /** Used while the categories load, and if the database can't be reached. */
 const FALLBACK_CATEGORIES: NavCategory[] = [
@@ -23,11 +23,20 @@ export function navLinks(categories: NavCategory[] = FALLBACK_CATEGORIES): NavLi
     ...categories.map((c) => ({
       href: `/shop?category=${c.slug}`,
       label: c.label,
+      allLabel: `All ${c.name ?? c.label}`,
       children: c.children.map((s) => ({ href: `/shop?category=${s.slug}`, label: s.name })),
     })),
-    { href: "/our-story", label: "About us" },
+    { href: "/our-story", label: "About us", children: ABOUT_LINKS },
   ];
 }
+
+/** "About us" in the menu and the footer. */
+export const ABOUT_LINKS = [
+  { href: "/our-store", label: "Our store" },
+  { href: "/our-story", label: "Our story" },
+  { href: "/blog", label: "Blogs" },
+  { href: "/faq", label: "FAQ" },
+];
 
 /** Menu categories the shop may have deleted. Key = category web address. */
 export const COMING_SOON: Record<string, { title: string }> = {
@@ -36,6 +45,3 @@ export const COMING_SOON: Record<string, { title: string }> = {
   "mens-wear": { title: "Men's wear" },
   "swamy-gifting-collections": { title: "Swamy gifting collections" },
 };
-
-/** Shown in the top bar above the header. */
-export const ANNOUNCEMENT = "Free insured delivery above ₹5,000 · Silk Mark certified · Video-call shopping, 10 am – 8 pm";

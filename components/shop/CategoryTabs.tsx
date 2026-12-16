@@ -14,7 +14,8 @@ export function CategoryTabs({ tabs, panels }: { tabs: TabInfo[]; panels: Record
   const [tabId, setTabId] = useState(tabs[0].id);
   const tab = tabs.find((t) => t.id === tabId) ?? tabs[0];
   const [chosen, setChosen] = useState<Record<string, string>>({});
-  const chip = tab.chips.find((c) => c.key === chosen[tab.id]) ?? tab.chips[0];
+  // Start on the first sub-category that has products, so products show whenever there are any
+  const chip = tab.chips.find((c) => c.key === chosen[tab.id]) ?? tab.chips.find((c) => c.total > 0) ?? tab.chips[0];
   const showChips = tab.chips.length > 1 || tab.chips[0].key !== tab.id;
 
   return (
@@ -65,12 +66,14 @@ export function CategoryTabs({ tabs, panels }: { tabs: TabInfo[]; panels: Record
 
       <div key={chip.key} role="tabpanel" className="mt-6 motion-safe:animate-fade-in sm:mt-8">
         {panels[chip.key]}
-        <div className="mt-6 text-center sm:mt-8">
-          <Link href={`/shop?category=${chip.slug}`} className="btn-outline">
-            View all {chip.name}
-            {chip.total > 1 ? ` (${chip.total})` : ""}
-          </Link>
-        </div>
+        {chip.total > 0 && (
+          <div className="mt-6 text-center sm:mt-8">
+            <Link href={`/shop?category=${chip.slug}`} className="btn-outline">
+              View all {chip.name.replace(/^All /, "")}
+              {chip.total > 1 ? ` (${chip.total})` : ""}
+            </Link>
+          </div>
+        )}
       </div>
     </>
   );
