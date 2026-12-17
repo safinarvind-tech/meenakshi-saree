@@ -258,10 +258,10 @@ async function cachedRelated(productId: string, categoryId: string | null, limit
 
 export type HomeSectionData = {
   id: string;
-  eyebrow: string;
+  /** small text shown above the heading */
+  subtext: string;
   title: string;
-  description: string;
-  viewAll: string | null;
+  viewAll: string;
   products: ProductCardData[];
 };
 
@@ -283,7 +283,7 @@ async function cachedHomeSections(): Promise<HomeSectionData[]> {
   for (const s of sections) {
     const take = Math.min(Math.max(s.limit, 1), 12);
     let products: ProductCardData[] = [];
-    let viewAll: string | null = null;
+    let viewAll = `/collections/${s.id}`;
     if (s.source === "CATEGORY") {
       if (!s.category?.visible) continue;
       products = await db.product.findMany({
@@ -308,7 +308,24 @@ async function cachedHomeSections(): Promise<HomeSectionData[]> {
       // keep the order chosen in the admin
       products = s.productIds.map((id) => byId.get(id)).filter((p): p is ProductCardData => Boolean(p)).slice(0, take);
     }
-    if (products.length) out.push({ id: s.id, eyebrow: s.eyebrow, title: s.title, description: s.description, viewAll, products });
+    if (products.length) out.push({ id: s.id, subtext: s.eyebrow || s.description, title: s.title, viewAll, products });
   }
   return out;
+}
+
+/** Every product of a hand-picked homepage section (the section's "View all" page). */
+export async function getCollection(id: string) {
+  await connection();
+  return cachedCollection(id);
+}
+async function cachedCollection(id: string) {
+  "use cache";
+  cacheTag(CATALOG_TAG);
+  cacheLife("minutes");
+  const s = await db.homeSection.findUnique({ where: { id } });
+  if (!s || !s.visible || s.source !== "PRODUCTS") return null;
+  const found = await db.product.findMany({ where: { status: "ACTIVE", id: { in: s.productIds } }, select: cardSelect });
+  const byId = new Map(found.map((p) => [p.id, p]));
+  const products = s.productIds.map((pid) => byId.get(pid)).filter((p): p is ProductCardData => Boolean(p));
+  return { title: s.title, subtext: s.eyebrow || s.description, products };
 }

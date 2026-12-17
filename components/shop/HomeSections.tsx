@@ -18,9 +18,13 @@ const STEPS = [
   { n: "03", title: "Make your move", text: "Move forward with confidence." },
 ];
 
-export function VideoCallSection() {
+/** Homepage sections alternate between these two backgrounds (ivory and sandal). */
+export type Tone = "mist" | "soft";
+export const TONE_BG: Record<Tone, string> = { mist: "bg-mist", soft: "bg-soft" };
+
+export function VideoCallSection({ tone = "mist" }: { tone?: Tone }) {
   return (
-    <section className="bg-mist py-14 sm:py-[88px]">
+    <section className={`${TONE_BG[tone]} py-14 sm:py-[88px]`}>
       <div className="wrap grid items-center gap-10 lg:grid-cols-[1fr_1.05fr] lg:gap-16">
         {/* Saree stack with a phone showing a live call */}
         <div className="relative mr-10 sm:mr-20 lg:mr-14">
@@ -64,10 +68,10 @@ export function VideoCallSection() {
 
 // ───── From our customers ─────
 
-export async function StoriesSection() {
+export async function StoriesSection({ tone = "soft" }: { tone?: Tone }) {
   const [stories, store] = await Promise.all([getTestimonials(), getStoreInfo()]);
   return (
-    <section className="overflow-hidden bg-soft py-14 sm:py-[88px]">
+    <section className={`overflow-hidden ${TONE_BG[tone]} py-14 sm:py-[88px]`}>
       <div className="wrap">
         <p className={eyebrow}>From our customers</p>
         <h2 className={heading}>Worn, loved &amp; shared with us.</h2>
@@ -99,7 +103,7 @@ export async function StoriesSection() {
 
 // ───── Stay in the loop ─────
 
-export async function StayInTheLoopSection() {
+export async function StayInTheLoopSection({ tone = "mist" }: { tone?: Tone }) {
   const store = await getStoreInfo();
   const buttons = [
     { href: store.instagramUrl, label: "Follow on Instagram", Icon: InstagramIcon, cls: "bg-plum hover:bg-plum-soft" },
@@ -108,7 +112,7 @@ export async function StayInTheLoopSection() {
     { href: whatsappHref(store.whatsapp), label: "Chat on WhatsApp", Icon: WhatsAppIcon, cls: "bg-whatsapp hover:brightness-95" },
   ].filter((b) => b.href);
   return (
-    <section className="bg-mist py-14 sm:py-[88px]">
+    <section className={`${TONE_BG[tone]} py-14 sm:py-[88px]`}>
       <div className="wrap grid items-center gap-10 lg:grid-cols-[1fr_1.1fr] lg:gap-16">
         <div>
           <p className={eyebrow}>Stay in the loop</p>

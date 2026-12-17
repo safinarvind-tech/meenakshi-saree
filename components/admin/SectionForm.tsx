@@ -67,18 +67,20 @@ export function SectionForm({
     <form action={formAction} key={formKey} className="space-y-4">
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="block">
-          <span className="label">Small label above the heading (optional)</span>
-          <input name="eyebrow" defaultValue={initial?.eyebrow} maxLength={60} placeholder="Handpicked for you" className="field" />
+          <span className="label">Small text above the heading (optional)</span>
+          <input
+            name="eyebrow"
+            defaultValue={initial ? initial.eyebrow || initial.description : ""}
+            maxLength={120}
+            placeholder="Find your saree for the celebration"
+            className="field"
+          />
         </label>
         <label className="block">
           <span className="label">Heading</span>
           <input name="title" defaultValue={initial?.title} required maxLength={100} placeholder="Bridal Collection" className="field" />
         </label>
       </div>
-      <label className="block">
-        <span className="label">Short text (optional)</span>
-        <textarea name="description" defaultValue={initial?.description} rows={2} maxLength={300} placeholder="Kanchipuram silks chosen for the muhurtham." className="field" />
-      </label>
 
       <fieldset>
         <legend className="label">What to show</legend>

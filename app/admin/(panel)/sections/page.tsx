@@ -22,7 +22,7 @@ export default function SectionsPage() {
           </Link>
         }
       >
-        Your own rows of products on the homepage, shown after Shop by Category in this order. A section with nothing for sale is hidden automatically.
+        Your own rows of products on the homepage, shown after Shop by Category in this order. They get the same look as the other sections: small text above the heading, alternating background colours and a View all button. A section with nothing for sale is hidden automatically.
       </PageHeader>
       <Suspense fallback={<TableSkeleton />}>
         <Sections />
@@ -70,7 +70,7 @@ async function Sections() {
         <Card key={s.id}>
           <div className="flex flex-wrap items-start gap-3">
             <div className="min-w-0 flex-1 max-sm:basis-full">
-              {s.eyebrow && <p className="text-xs tracking-[0.14em] text-muted uppercase">{s.eyebrow}</p>}
+              {(s.eyebrow || s.description) && <p className="text-xs tracking-[0.14em] text-muted uppercase">{s.eyebrow || s.description}</p>}
               <p className="font-serif text-2xl">{s.title}</p>
               <p className="mt-1 text-sm text-muted">
                 {what(s)} · shows up to {s.limit}

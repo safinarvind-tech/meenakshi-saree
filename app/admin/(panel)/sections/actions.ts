@@ -15,9 +15,8 @@ function changed() {
 }
 
 const schema = z.object({
-  eyebrow: z.string().trim().max(60, "Keep the small label under 60 letters."),
+  eyebrow: z.string().trim().max(120, "Keep the small text under 120 letters."),
   title: z.string().trim().min(2, "Enter a heading.").max(100, "Keep the heading under 100 letters."),
-  description: z.string().trim().max(300, "Keep the text under 300 letters."),
   source: z.enum(["PRODUCTS", "CATEGORY", "PRICE"]),
   limit: z.coerce.number().pipe(z.union([z.literal(4), z.literal(8), z.literal(12)])),
 });
@@ -27,7 +26,6 @@ export async function saveSection(sectionId: string | null, _prev: SectionState,
   const parsed = schema.safeParse({
     eyebrow: String(fd.get("eyebrow") ?? ""),
     title: String(fd.get("title") ?? ""),
-    description: String(fd.get("description") ?? ""),
     source: fd.get("source"),
     limit: fd.get("limit") ?? 8,
   });
@@ -53,7 +51,7 @@ export async function saveSection(sectionId: string | null, _prev: SectionState,
     productIds = ids.filter((id) => ok.has(id));
   }
 
-  const data = { ...d, categoryId, maxPrice, productIds };
+  const data = { ...d, description: "", categoryId, maxPrice, productIds };
   if (sectionId) {
     await db.homeSection.update({ where: { id: sectionId }, data });
   } else {
