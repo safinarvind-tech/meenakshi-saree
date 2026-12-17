@@ -4,13 +4,36 @@ import { connection } from "next/server";
 import { CheckoutForm } from "@/components/shop/CheckoutForm";
 import { INDIAN_STATES } from "@/lib/orders";
 import { razorpayEnabled } from "@/lib/razorpay";
+import { db } from "@/lib/db";
+import { getCustomer } from "@/lib/customer-session";
 
 export const metadata: Metadata = { title: "Checkout", robots: { index: false } };
 
 // Payment keys are read at request time, so they can be added on the server without a rebuild.
 async function CheckoutWithConfig() {
   await connection();
-  return <CheckoutForm states={INDIAN_STATES} onlineEnabled={razorpayEnabled()} />;
+  const c = await getCustomer();
+  // Signed in: fill in their details and the address from their last order
+  const last = c
+    ? await db.order.findFirst({
+        where: { customerId: c.id, placedSignedIn: true },
+        orderBy: { createdAt: "desc" },
+        select: { phone: true, addressLine1: true, addressLine2: true, city: true, state: true, pincode: true },
+      })
+    : null;
+  const account = c
+    ? {
+        name: c.name ?? "",
+        phone: last?.phone ?? c.phone,
+        email: c.email ?? "",
+        line1: last?.addressLine1 ?? "",
+        line2: last?.addressLine2 ?? "",
+        city: last?.city ?? "",
+        state: last?.state ?? "",
+        pincode: last?.pincode ?? "",
+      }
+    : null;
+  return <CheckoutForm states={INDIAN_STATES} onlineEnabled={razorpayEnabled()} account={account} />;
 }
 
 export default function CheckoutPage() {

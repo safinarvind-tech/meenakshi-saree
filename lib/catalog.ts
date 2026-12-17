@@ -255,3 +255,60 @@ async function cachedRelated(productId: string, categoryId: string | null, limit
     select: cardSelect,
   });
 }
+
+export type HomeSectionData = {
+  id: string;
+  eyebrow: string;
+  title: string;
+  description: string;
+  viewAll: string | null;
+  products: ProductCardData[];
+};
+
+/** Admin → Homepage sections. Sections with no products for sale are left out. */
+export async function getHomeSections(): Promise<HomeSectionData[]> {
+  await connection();
+  return cachedHomeSections();
+}
+async function cachedHomeSections(): Promise<HomeSectionData[]> {
+  "use cache";
+  cacheTag(CATALOG_TAG);
+  cacheLife("minutes");
+  const sections = await db.homeSection.findMany({
+    where: { visible: true },
+    orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
+    include: { category: { select: { id: true, slug: true, visible: true, children: { select: { id: true } } } } },
+  });
+  const out: HomeSectionData[] = [];
+  for (const s of sections) {
+    const take = Math.min(Math.max(s.limit, 1), 12);
+    let products: ProductCardData[] = [];
+    let viewAll: string | null = null;
+    if (s.source === "CATEGORY") {
+      if (!s.category?.visible) continue;
+      products = await db.product.findMany({
+        where: { status: "ACTIVE", categoryId: { in: [s.category.id, ...s.category.children.map((c) => c.id)] } },
+        orderBy: { createdAt: "desc" },
+        take,
+        select: cardSelect,
+      });
+      viewAll = `/shop?category=${s.category.slug}`;
+    } else if (s.source === "PRICE") {
+      if (s.maxPrice == null) continue;
+      products = await db.product.findMany({
+        where: { status: "ACTIVE", price: { lte: s.maxPrice } },
+        orderBy: { createdAt: "desc" },
+        take,
+        select: cardSelect,
+      });
+      viewAll = `/shop?max=${Math.floor(s.maxPrice / 100)}`;
+    } else {
+      const found = await db.product.findMany({ where: { status: "ACTIVE", id: { in: s.productIds } }, select: cardSelect });
+      const byId = new Map(found.map((p) => [p.id, p]));
+      // keep the order chosen in the admin
+      products = s.productIds.map((id) => byId.get(id)).filter((p): p is ProductCardData => Boolean(p)).slice(0, take);
+    }
+    if (products.length) out.push({ id: s.id, eyebrow: s.eyebrow, title: s.title, description: s.description, viewAll, products });
+  }
+  return out;
+}

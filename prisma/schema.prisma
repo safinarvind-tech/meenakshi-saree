@@ -38,6 +38,11 @@ model Customer {
   phone     String    @unique
   name      String?
   email     String?
+  /// Set when the customer registers on the website (null = only ordered as a guest)
+  passwordHash      String?
+  accountCreatedAt  DateTime?
+  passwordChangedAt DateTime?
+  lastLoginAt       DateTime?
   addresses Address[]
   orders    Order[]
   wishlist  WishlistItem[]
@@ -82,6 +87,7 @@ model Category {
   showInMenu  Boolean   @default(true)
   showOnHome  Boolean   @default(true)
   products    Product[]
+  homeSections HomeSection[]
   createdAt   DateTime  @default(now())
 
   @@index([parentId])
@@ -202,6 +208,8 @@ model Order {
   trackingNumber    String?
   courier           String?
   customerNote      String?
+  /// Placed while signed in to a customer account (only these show under My orders)
+  placedSignedIn    Boolean       @default(false)
   adminNote         String?
   items             OrderItem[]
   createdAt         DateTime      @default(now())
@@ -365,6 +373,27 @@ model Faq {
   visible   Boolean  @default(true)
   sortOrder Int      @default(0)
   createdAt DateTime @default(now())
+
+  @@index([visible, sortOrder])
+}
+
+/// Extra product rows on the homepage, made in Admin → Homepage sections
+model HomeSection {
+  id          String    @id @default(cuid())
+  eyebrow     String    @default("")
+  title       String
+  description String    @default("")
+  /// PRODUCTS = hand-picked, CATEGORY = a category and its sub-categories, PRICE = everything up to maxPrice
+  source      String    @default("PRODUCTS")
+  categoryId  String?
+  category    Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  productIds  String[]  @default([])
+  maxPrice    Int?      // paise
+  limit       Int       @default(8)
+  visible     Boolean   @default(true)
+  sortOrder   Int       @default(0)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
 
   @@index([visible, sortOrder])
 }

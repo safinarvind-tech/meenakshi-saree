@@ -2,7 +2,7 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { clientIp, rateLimit } from "@/lib/rate-limit";
 import { markRazorpayPaid } from "@/lib/orders";
-import { verifyPaymentSignature } from "@/lib/razorpay";
+import { razorpayEnabled, verifyPaymentSignature } from "@/lib/razorpay";
 
 const body = z.object({
   orderId: z.string().min(1),
@@ -13,6 +13,7 @@ const body = z.object({
 
 /** Called by the browser after Razorpay Checkout succeeds. The signature proves the payment is genuine. */
 export async function POST(req: Request) {
+  if (!razorpayEnabled()) return Response.json({ ok: false, error: "Online payment is not set up" }, { status: 503 });
   if (!(await rateLimit(`verify:${await clientIp()}`, 30, 600)).ok) return Response.json({ ok: false, error: "Too many requests" }, { status: 429 });
   const parsed = body.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return Response.json({ ok: false, error: "Invalid request" }, { status: 400 });

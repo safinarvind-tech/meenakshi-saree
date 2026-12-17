@@ -24,6 +24,8 @@ const securityHeaders = [
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "X-Frame-Options", value: "DENY" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+  // Isolates the site from other windows; popups (Razorpay, WhatsApp) still work
+  { key: "Cross-Origin-Opener-Policy", value: "same-origin-allow-popups" },
   { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=(self \"https://checkout.razorpay.com\")" },
 ];
 
@@ -34,7 +36,16 @@ const nextConfig: NextConfig = {
   partialPrefetching: true,
   poweredByHeader: false,
   async headers() {
-    return [{ source: "/(.*)", headers: securityHeaders }];
+    const noIndex = [{ key: "X-Robots-Tag", value: "noindex, nofollow" }];
+    return [
+      { source: "/(.*)", headers: securityHeaders },
+      // Private areas never appear on Google
+      { source: "/admin/:path*", headers: noIndex },
+      { source: "/account/:path*", headers: noIndex },
+      { source: "/account", headers: noIndex },
+      { source: "/api/:path*", headers: noIndex },
+      { source: "/order/:path*", headers: noIndex },
+    ];
   },
   images: {
     // Photos are saved with ready-made 640px/1200px copies (lib/image-variants.ts) and the loader picks one,

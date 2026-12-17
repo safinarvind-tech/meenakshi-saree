@@ -5,6 +5,8 @@ import { PageHeader } from "@/components/admin/ui";
 export const metadata = { title: "Pages" };
 
 const PAGES = [
+  { href: "/admin/sections", title: "Homepage sections", text: "Your own rows of products on the homepage." },
+  { href: "/admin/seo", title: "SEO", text: "Google titles, descriptions and keywords for each product." },
   { href: "/admin/pages/our-story", title: "Our story", text: "The family history, timeline and photos." },
   { href: "/admin/pages/our-store", title: "Our store", text: "The shop photo, what you will find and the video call box." },
   { href: "/admin/faqs", title: "FAQs", text: "Questions and answers on the FAQ page." },

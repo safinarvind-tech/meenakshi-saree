@@ -3,13 +3,16 @@ import { db } from "@/lib/db";
 import { requireAdmin } from "@/lib/session";
 import { formatDate, formatINR } from "@/lib/format";
 import { Empty, PageHeader, TableSkeleton, td, th } from "@/components/admin/ui";
+import { ResetCustomerPassword } from "@/components/admin/ResetCustomerPassword";
+
+const badge = "ml-2 inline-block rounded-full bg-tint px-2 py-0.5 align-middle text-[11px] font-medium text-plum";
 
 export const metadata = { title: "Customers" };
 
 export default function CustomersPage({ searchParams }: PageProps<"/admin/customers">) {
   return (
     <>
-      <PageHeader title="Customers" />
+      <PageHeader title="Customers">People who ordered or created an account on the website. &ldquo;Account&rdquo; means they can log in.</PageHeader>
       <Suspense fallback={<TableSkeleton />}>
         <Customers searchParams={searchParams} />
       </Suspense>
@@ -32,16 +35,20 @@ async function Customers({ searchParams }: { searchParams: Promise<Record<string
         <input name="q" defaultValue={q} placeholder="Search phone, name or email" className="field w-full py-2 sm:w-72" />
       </form>
       {customers.length === 0 ? (
-        <Empty>No customers yet. Customers are created automatically when they place an order.</Empty>
+        <Empty>No customers yet. Customers appear here when they order or create an account.</Empty>
       ) : (
         <>
         <ul className="divide-y divide-line/60 overflow-hidden rounded-2xl bg-white md:hidden">
           {customers.map((c) => (
             <li key={c.id} className="flex items-center justify-between gap-3 p-4">
               <span className="min-w-0">
-                <span className="block truncate font-medium">{c.name ?? "—"}</span>
+                <span className="block truncate font-medium">
+                  {c.name ?? "—"}
+                  {c.passwordHash && <span className={badge}>Account</span>}
+                </span>
                 <a href={`tel:+91${c.phone}`} className="block text-sm text-plum">{c.phone}</a>
                 {c.email && <span className="block truncate text-xs text-muted">{c.email}</span>}
+                {c.passwordHash && <ResetCustomerPassword customerId={c.id} name={c.name ?? "there"} phone={c.phone} />}
               </span>
               <span className="shrink-0 text-right text-sm">
                 <span className="block font-medium">{formatINR(c.orders.reduce((s, o) => s + o.total, 0))}</span>
@@ -69,7 +76,9 @@ async function Customers({ searchParams }: { searchParams: Promise<Record<string
                 <tr key={c.id}>
                   <td className={td}>
                     {c.name ?? "—"}
+                    {c.passwordHash && <span className={badge}>Account</span>}
                     <span className="block text-xs text-muted">{c.phone}</span>
+                    {c.passwordHash && <ResetCustomerPassword customerId={c.id} name={c.name ?? "there"} phone={c.phone} />}
                   </td>
                   <td className={td}>{c.email ?? "—"}</td>
                   <td className={td}>{c.orders.length}</td>

@@ -1,6 +1,7 @@
 "use server";
 
 import { db } from "@/lib/db";
+import { getCustomer } from "@/lib/customer-session";
 import { refreshCatalog } from "@/lib/catalog-cache";
 import { clientIp, rateLimit, TOO_MANY } from "@/lib/rate-limit";
 import { orderNumber } from "@/lib/format";
@@ -37,7 +38,8 @@ export async function placeOrder(_prev: CheckoutState, formData: FormData): Prom
 
   let order;
   try {
-    order = await createOrder(fields.data, cart.data);
+    const account = await getCustomer();
+    order = await createOrder(fields.data, cart.data, account?.id);
     refreshCatalog(); // stock changed
   } catch (e) {
     if (e instanceof CheckoutError) return { error: e.message };

@@ -18,7 +18,10 @@ declare global {
   }
 }
 
-export function CheckoutForm({ states, onlineEnabled }: { states: readonly string[]; onlineEnabled: boolean }) {
+export type CheckoutAccount = { name: string; phone: string; email: string; line1: string; line2: string; city: string; state: string; pincode: string };
+
+export function CheckoutForm({ states, onlineEnabled, account }: { states: readonly string[]; onlineEnabled: boolean; account: CheckoutAccount | null }) {
+  const a = account;
   const mounted = useMounted();
   const router = useRouter();
   const items = useCart((s) => s.items);
@@ -121,16 +124,30 @@ export function CheckoutForm({ states, onlineEnabled }: { states: readonly strin
 
       <div className="space-y-6">
         <section className="rounded-2xl bg-white p-6 sm:p-8">
-          <h2 className="mb-5 font-serif text-2xl">Contact</h2>
+          <div className="mb-5 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+            <h2 className="font-serif text-2xl">Contact</h2>
+            {a ? (
+              <Link href="/account" className="text-sm text-muted hover:text-plum">
+                Logged in as {a.name.split(" ")[0] || "you"}
+              </Link>
+            ) : (
+              <p className="text-sm text-muted">
+                Have an account?{" "}
+                <Link href="/account/login?next=/checkout" className="font-medium text-plum underline underline-offset-4">
+                  Log in
+                </Link>
+              </p>
+            )}
+          </div>
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Full name" name="name" error={err("name")}>
-              <input id="name" name="name" autoComplete="name" required className={fieldClass("name")} />
+              <input id="name" name="name" defaultValue={a?.name} autoComplete="name" required className={fieldClass("name")} />
             </Field>
             <Field label="Mobile number" name="phone" error={err("phone")}>
-              <input id="phone" name="phone" type="tel" inputMode="numeric" autoComplete="tel-national" required placeholder="10-digit mobile" className={fieldClass("phone")} />
+              <input id="phone" name="phone" defaultValue={a?.phone} type="tel" inputMode="numeric" autoComplete="tel-national" required placeholder="10-digit mobile" className={fieldClass("phone")} />
             </Field>
             <Field label="Email (for invoice, optional)" name="email" error={err("email")} className="sm:col-span-2">
-              <input id="email" name="email" type="email" autoComplete="email" className={fieldClass("email")} />
+              <input id="email" name="email" defaultValue={a?.email} type="email" autoComplete="email" className={fieldClass("email")} />
             </Field>
           </div>
         </section>
@@ -139,19 +156,19 @@ export function CheckoutForm({ states, onlineEnabled }: { states: readonly strin
           <h2 className="mb-5 font-serif text-2xl">Delivery address</h2>
           <div className="grid grid-cols-2 gap-x-3 gap-y-4 sm:gap-4">
             <Field label="House no., building, street" name="line1" error={err("line1")} className="col-span-2">
-              <input id="line1" name="line1" autoComplete="address-line1" required className={fieldClass("line1")} />
+              <input id="line1" name="line1" defaultValue={a?.line1} autoComplete="address-line1" required className={fieldClass("line1")} />
             </Field>
             <Field label="Area, landmark (optional)" name="line2" className="col-span-2">
-              <input id="line2" name="line2" autoComplete="address-line2" className="field" />
+              <input id="line2" name="line2" defaultValue={a?.line2} autoComplete="address-line2" className="field" />
             </Field>
             <Field label="PIN code" name="pincode" error={err("pincode")}>
-              <input id="pincode" name="pincode" inputMode="numeric" maxLength={6} autoComplete="postal-code" required className={fieldClass("pincode")} />
+              <input id="pincode" name="pincode" defaultValue={a?.pincode} inputMode="numeric" maxLength={6} autoComplete="postal-code" required className={fieldClass("pincode")} />
             </Field>
             <Field label="City" name="city" error={err("city")}>
-              <input id="city" name="city" autoComplete="address-level2" required className={fieldClass("city")} />
+              <input id="city" name="city" defaultValue={a?.city} autoComplete="address-level2" required className={fieldClass("city")} />
             </Field>
             <Field label="State" name="state" error={err("state")} className="col-span-2">
-              <select id="state" name="state" required defaultValue="" className={fieldClass("state")}>
+              <select id="state" name="state" required defaultValue={a?.state ?? ""} className={fieldClass("state")}>
                 <option value="" disabled>
                   Choose state
                 </option>

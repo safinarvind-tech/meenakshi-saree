@@ -130,25 +130,6 @@ export function ProductForm({ product, categories, defaultCategoryId, action }: 
             </F>
           </div>
         </details>
-
-        <Section title="Google search (SEO)">
-          <p className="-mt-2 mb-4 text-sm text-muted">Helps people find this product on Google and in the shop search. All optional.</p>
-          <div className="grid gap-4">
-            <F label="Keywords" name="seoKeywords" error={err("seoKeywords")}>
-              <textarea
-                id="seoKeywords"
-                name="seoKeywords"
-                rows={3}
-                defaultValue={product?.seoKeywords ?? ""}
-                placeholder="kanchipuram silk saree, bridal saree chennai, red pattu saree, mylapore silk"
-                className="field"
-              />
-              <span className="mt-1 block text-xs text-muted">Separate with commas or put one per line. Up to 30.</span>
-            </F>
-            <F label="Google title (uses the name if empty)" name="seoTitle"><input id="seoTitle" name="seoTitle" maxLength={150} defaultValue={product?.seoTitle ?? ""} className="field" /></F>
-            <F label="Google description (uses the description if empty)" name="seoDescription"><textarea id="seoDescription" name="seoDescription" rows={2} maxLength={300} defaultValue={product?.seoDescription ?? ""} className="field" /></F>
-          </div>
-        </Section>
       </div>
 
       <div className="order-first space-y-6 lg:order-none">

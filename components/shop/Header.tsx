@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
-import { ChevronRight, Menu, MessageCircle, Minus, Plus, Search, ShoppingBag, Video, X } from "lucide-react";
+import { ChevronRight, Menu, MessageCircle, Minus, Plus, Search, ShoppingBag, UserRound, Video, X } from "lucide-react";
 import { Logo } from "@/components/Logo";
 import { cartCount, useCart } from "@/lib/cart-store";
 import { useMounted } from "@/lib/use-mounted";
@@ -250,6 +250,9 @@ export function Header({ links = navLinks() }: { links?: NavLink[] }) {
             >
               {search ? <X className="size-5" strokeWidth={1.6} /> : <Search className="size-5" strokeWidth={1.6} />}
             </button>
+            <Link href="/account" className={`${iconButton} max-sm:hidden`} aria-label="My account" onClick={close}>
+              <UserRound className="size-5" strokeWidth={1.6} />
+            </Link>
             <Link href="/cart" className={iconButton} aria-label={`Bag, ${count} items`} onClick={close}>
               <ShoppingBag className="size-5" strokeWidth={1.6} />
               {count > 0 && (
@@ -289,6 +292,9 @@ export function Header({ links = navLinks() }: { links?: NavLink[] }) {
                 <MessageCircle className="size-4" strokeWidth={1.6} /> Contact us
               </Link>
             </div>
+            <Link href="/account" onClick={close} className={`${navText} mt-2 flex min-h-12 items-center justify-center gap-2 border border-line px-4 font-medium text-ink`}>
+              <UserRound className="size-4" strokeWidth={1.6} /> My account · Log in
+            </Link>
             <Link href="/blog" onClick={close} className="mt-4 self-center py-2 text-sm text-muted underline underline-offset-4">
               Read our blog
             </Link>

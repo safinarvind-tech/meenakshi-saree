@@ -21,7 +21,7 @@ export const STORE_DEFAULTS: StoreInfo = {
   address: "Shop No.5, 7, Ramakrishna Mutt Rd, Venkatesa Agraharam, Mylapore, Chennai, Tamil Nadu 600004",
   phone: "9500108280",
   whatsapp: "9500108280",
-  instagramUrl: "",
+  instagramUrl: "https://www.instagram.com/srimeenakshisilkhouse/",
   facebookUrl: "",
   youtubeUrl: "",
 };

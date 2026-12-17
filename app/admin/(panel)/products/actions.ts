@@ -35,16 +35,7 @@ const productSchema = z.object({
   colourHex: z.string().trim().regex(/^#[0-9a-fA-F]{6}$/).or(z.literal("")).transform((v) => v || null),
   occasion: optionalText,
   lengthMetres: z.coerce.number().min(1).max(12),
-  seoTitle: optionalText,
-  seoDescription: z.string().trim().max(300).transform((v) => v || null),
-  seoKeywords: z
-    .string()
-    .default("")
-    // one per line or comma-separated → "a, b, c" with duplicates removed
-    .transform((v) => [...new Map(v.split(/[,\n]/).map((k) => k.trim().replace(/\s+/g, " ")).filter(Boolean).map((k) => [k.toLowerCase(), k])).values()])
-    .refine((list) => list.length <= 30, "Please keep it to 30 keywords or fewer.")
-    .refine((list) => list.every((k) => k.length <= 60), "Each keyword can be up to 60 letters.")
-    .transform((list) => list.join(", ")),
+  // Google title, description and keywords are edited in Admin → SEO
 });
 
 /** Reads the details rows sent as detailLabel / detailValue pairs, in order. */

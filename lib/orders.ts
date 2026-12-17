@@ -12,7 +12,7 @@ export const INDIAN_STATES = [
   "Uttar Pradesh", "Uttarakhand", "West Bengal",
 ] as const;
 
-const phone = z
+export const phone = z
   .string()
   .trim()
   .transform((v) => v.replace(/[\s-]/g, "").replace(/^\+?91/, ""))
@@ -77,7 +77,8 @@ export async function priceCart(lines: CartLine[], couponCode?: string) {
  * Create an order and reserve stock atomically.
  * Stock is decremented with a conditional update, so two people can never buy the last saree.
  */
-export async function createOrder(input: CheckoutInput, lines: CartLine[]) {
+/** accountId: the signed-in customer, if any. The order then belongs to that account. */
+export async function createOrder(input: CheckoutInput, lines: CartLine[], accountId?: string) {
   const quote = await priceCart(lines, input.coupon || undefined);
   if (input.coupon && quote.couponError) throw new CheckoutError(quote.couponError);
 
@@ -101,15 +102,22 @@ export async function createOrder(input: CheckoutInput, lines: CartLine[]) {
       if (used.count === 0) throw new CheckoutError("This coupon has just been fully used.");
     }
 
-    const customer = await tx.customer.upsert({
-      where: { phone: input.phone },
-      update: { name: input.name, ...(input.email ? { email: input.email } : {}) },
-      create: { phone: input.phone, name: input.name, email: input.email || null },
-    });
+    let customerId = accountId;
+    if (!customerId) {
+      const existing = await tx.customer.findUnique({ where: { phone: input.phone }, select: { id: true, passwordHash: true } });
+      if (existing) {
+        // A guest checkout never changes the details of a registered account
+        if (!existing.passwordHash) await tx.customer.update({ where: { id: existing.id }, data: { name: input.name, ...(input.email ? { email: input.email } : {}) } });
+        customerId = existing.id;
+      } else {
+        customerId = (await tx.customer.create({ data: { phone: input.phone, name: input.name, email: input.email || null } })).id;
+      }
+    }
 
     return tx.order.create({
       data: {
-        customerId: customer.id,
+        customerId,
+        placedSignedIn: Boolean(accountId),
         name: input.name,
         phone: input.phone,
         email: input.email || null,

@@ -15,7 +15,12 @@ export async function POST(req: Request) {
   const signature = req.headers.get("x-razorpay-signature") ?? "";
   if (!verifyWebhookSignature(raw, signature)) return new Response("Invalid signature", { status: 401 });
 
-  const event = JSON.parse(raw) as WebhookEvent;
+  let event: WebhookEvent;
+  try {
+    event = JSON.parse(raw) as WebhookEvent;
+  } catch {
+    return new Response("Invalid body", { status: 400 });
+  }
   if (event.event === "payment.captured" || event.event === "order.paid") {
     const payment = event.payload?.payment?.entity;
     if (payment?.order_id) await markRazorpayPaid(payment.order_id, payment.id);
