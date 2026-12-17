@@ -47,7 +47,10 @@ export function ProductForm({ product, categories, defaultCategoryId, action }: 
     input.files = dt.files;
     setPreviews(ready.map((f) => URL.createObjectURL(f)));
     const mb = ready.reduce((s, f) => s + f.size, 0) / 1e6;
-    setPhotoNote(`${ready.length} photo${ready.length === 1 ? "" : "s"} ready (${mb.toFixed(1)} MB)` + (picked.length > MAX_PHOTOS ? `. Only the first ${MAX_PHOTOS} were kept; add the rest after saving.` : "."));
+    setPhotoNote(
+      `${ready.length} photo${ready.length === 1 ? "" : "s"} ready (${mb.toFixed(1)} MB)` +
+        (picked.length > MAX_PHOTOS ? `. Only the first ${MAX_PHOTOS} were kept; add the rest after saving.` : "."),
+    );
     setPreparing(false);
   }
 
@@ -81,10 +84,20 @@ export function ProductForm({ product, categories, defaultCategoryId, action }: 
         </Section>
 
         <Section title="Colour, occasion and length">
-          <F label="Occasion" name="occasion"><input id="occasion" name="occasion" defaultValue={product?.occasion ?? ""} className="field" placeholder="Bridal, Festive, Everyday" /></F>
-          <F label="Colour name" name="colour"><input id="colour" name="colour" defaultValue={product?.colour ?? ""} className="field" placeholder="Arakku Red" /></F>
+          <F label="Occasion" name="occasion">
+            <input id="occasion" name="occasion" defaultValue={product?.occasion ?? ""} className="field" placeholder="Bridal, Festive, Everyday" />
+          </F>
+          <F label="Colour name" name="colour">
+            <input id="colour" name="colour" defaultValue={product?.colour ?? ""} className="field" placeholder="Arakku Red" />
+          </F>
           <F label="Swatch colour" name="colourHex" error={err("colourHex")}>
-            <input id="colourHex" name="colourHex" type="color" defaultValue={product?.colourHex ?? "#b3121c"} className="h-12 w-full cursor-pointer rounded-2xl border border-line bg-white p-1" />
+            <input
+              id="colourHex"
+              name="colourHex"
+              type="color"
+              defaultValue={product?.colourHex ?? "#b3121c"}
+              className="h-12 w-full cursor-pointer rounded-2xl border border-line bg-white p-1"
+            />
           </F>
           <F label="Length (metres)" name="lengthMetres" error={err("lengthMetres")}>
             <input id="lengthMetres" name="lengthMetres" type="number" step="0.1" defaultValue={product?.lengthMetres ?? 6.3} className="field" />
@@ -109,7 +122,11 @@ export function ProductForm({ product, categories, defaultCategoryId, action }: 
             <p className="mt-2 text-sm text-muted">
               Tap to choose photos, or drag them here. Up to {MAX_PHOTOS} at a time. The first photo becomes the main photo. Portrait photos look best.
             </p>
-            {photoNote && <p className="mt-1 text-sm font-medium text-plum" role="status">{photoNote}</p>}
+            {photoNote && (
+              <p className="mt-1 text-sm font-medium text-plum" role="status">
+                {photoNote}
+              </p>
+            )}
             {previews.length > 0 && (
               <div className="mt-3 flex flex-wrap gap-2">
                 {previews.map((src) => (
@@ -175,16 +192,21 @@ export function ProductForm({ product, categories, defaultCategoryId, action }: 
             <F label="Stock" name="stock" error={err("stock")}>
               <input id="stock" name="stock" type="number" min={0} defaultValue={product?.stock ?? 1} className="field" />
             </F>
-            <F label="Badge (optional)" name="badge">
-              <input id="badge" name="badge" list="badges" defaultValue={product?.badge ?? ""} className="field" />
-              <datalist id="badges"><option value="New" /><option value="Bestseller" /><option value="Limited" /><option value="Bridal" /></datalist>
-            </F>
+            <BadgePicker initial={product?.badge ?? ""} />
             <label className="flex items-center gap-2.5 text-base">
               <input type="checkbox" name="featured" defaultChecked={product?.featured} className="size-4 accent-plum" /> Featured
             </label>
           </div>
-          {state.error && <p className="mt-4 rounded-xl bg-danger/10 px-3 py-2 text-sm text-danger" role="alert">{state.error}</p>}
-          {state.saved && <p className="mt-4 rounded-xl bg-emerald-50 px-3 py-2 text-sm text-emerald-800" role="status">Saved.</p>}
+          {state.error && (
+            <p className="mt-4 rounded-xl bg-danger/10 px-3 py-2 text-sm text-danger" role="alert">
+              {state.error}
+            </p>
+          )}
+          {state.saved && (
+            <p className="mt-4 rounded-xl bg-emerald-50 px-3 py-2 text-sm text-emerald-800" role="status">
+              Saved.
+            </p>
+          )}
           <button className="btn-primary mt-5 hidden w-full lg:flex" disabled={pending || preparing}>
             {pending ? "Saving…" : product ? "Save changes" : "Create product"}
           </button>
@@ -221,10 +243,57 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   );
 }
 
+/** Ready-made labels shown on the product photo in the shop. */
+const BADGES = ["New", "Bestseller", "Trending", "Limited Edition", "Bridal", "Festive Pick", "Few Left"];
+
+/** One-tap badge buttons, plus a box for the shop's own word. Sends a single "badge" value. */
+function BadgePicker({ initial }: { initial: string }) {
+  const [badge, setBadge] = useState(initial);
+  const [own, setOwn] = useState(BADGES.includes(initial) ? "" : initial);
+  const pick = (b: string) => {
+    setBadge(b);
+    setOwn("");
+  };
+  const chip = (on: boolean) =>
+    `cursor-pointer rounded-full border px-3 py-1.5 text-sm transition-colors ${on ? "border-plum bg-plum text-white" : "border-line bg-white hover:border-plum"}`;
+  return (
+    <div>
+      <p className="label">Badge on the photo (optional)</p>
+      <input type="hidden" name="badge" value={badge} />
+      <div className="flex flex-wrap gap-2" role="group" aria-label="Badge">
+        <button type="button" className={chip(!badge)} aria-pressed={!badge} onClick={() => pick("")}>
+          None
+        </button>
+        {BADGES.map((b) => (
+          <button key={b} type="button" className={chip(!own && badge === b)} aria-pressed={!own && badge === b} onClick={() => pick(b)}>
+            {b}
+          </button>
+        ))}
+      </div>
+      <label htmlFor="badge-own" className="mt-3 block text-sm text-muted">
+        Or type your own
+      </label>
+      <input
+        id="badge-own"
+        value={own}
+        onChange={(e) => {
+          setOwn(e.target.value);
+          setBadge(e.target.value.trim());
+        }}
+        maxLength={24}
+        placeholder="e.g. Diwali Special"
+        className="field mt-1"
+      />
+    </div>
+  );
+}
+
 function F({ label, name, error, className = "", children }: { label: string; name: string; error?: string; className?: string; children: React.ReactNode }) {
   return (
     <div className={className}>
-      <label htmlFor={name} className="label">{label}</label>
+      <label htmlFor={name} className="label">
+        {label}
+      </label>
       {children}
       {error && <p className="mt-1.5 text-sm text-danger">{error}</p>}
     </div>

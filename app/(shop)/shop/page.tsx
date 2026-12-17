@@ -12,8 +12,8 @@ function ComingSoon({ title }: { title: string }) {
       <p className="text-xs font-medium tracking-[0.2em] text-plum uppercase">Coming soon online</p>
       <h1 className="h-display mt-3 text-4xl leading-tight sm:text-5xl">{title}</h1>
       <p className="mt-4 text-base leading-relaxed text-muted">
-        We are adding our {title.toLowerCase()} to the website. Until then, visit our showroom in Mylapore, Chennai, or book a video call and
-        we will show you what we have in store.
+        We are adding our {title.toLowerCase()} to the website. Until then, visit our showroom in Mylapore, Chennai, or book a video call and we will show you
+        what we have in store.
       </p>
       <div className="mt-7 flex flex-col justify-center gap-3 sm:flex-row">
         <Link href="/video-call" className="btn-primary">
@@ -118,20 +118,26 @@ async function ShopContent({ searchParams }: { searchParams: Promise<SP> }) {
         </form>
       </div>
 
-      {/* Category pills */}
-      <nav className="no-scrollbar -mx-4 mb-5 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:mb-8 sm:flex-wrap sm:gap-2.5 sm:overflow-visible sm:px-0" aria-label="Categories">
-        <Pill href={hrefWith(f, { category: undefined })} active={!f.category}>
-          All
-        </Pill>
-        {mains.map((c) => (
-          <Pill key={c.id} href={hrefWith(f, { category: c.slug })} active={main?.id === c.id}>
-            {c.name}
+      {/* Main categories only on Shop all. Inside a category (e.g. Sarees) just its own types show;
+          the menu bar is there to switch to Kurtis, Men's Wear and so on. */}
+      {!main && (
+        <nav
+          className="no-scrollbar -mx-4 mb-5 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:mb-8 sm:flex-wrap sm:gap-2.5 sm:overflow-visible sm:px-0"
+          aria-label="Categories"
+        >
+          <Pill href={hrefWith(f, { category: undefined })} active={!f.category}>
+            All
           </Pill>
-        ))}
-      </nav>
+          {mains.map((c) => (
+            <Pill key={c.id} href={hrefWith(f, { category: c.slug })} active={false}>
+              {c.name}
+            </Pill>
+          ))}
+        </nav>
+      )}
       {main && subs.length > 0 && (
         <nav
-          className="no-scrollbar -mx-4 -mt-2 mb-5 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:-mt-4 sm:mb-8 sm:flex-wrap sm:overflow-visible sm:px-0"
+          className="no-scrollbar -mx-4 mb-5 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:mb-8 sm:flex-wrap sm:overflow-visible sm:px-0"
           aria-label={`${main.name} types`}
         >
           <Chip href={hrefWith(f, { category: main.slug })} active={current?.id === main.id}>
@@ -161,7 +167,10 @@ async function ShopContent({ searchParams }: { searchParams: Promise<SP> }) {
             </span>
             <ChevronDown className="size-4 transition-transform" />
           </label>
-          <form action="/shop" className="mt-3 hidden space-y-5 rounded-2xl bg-white p-5 peer-checked:block lg:mt-0 lg:block lg:space-y-6 lg:rounded-2xl lg:p-6">
+          <form
+            action="/shop"
+            className="mt-3 hidden space-y-5 rounded-2xl bg-white p-5 peer-checked:block lg:mt-0 lg:block lg:space-y-6 lg:rounded-2xl lg:p-6"
+          >
             {f.category ? <input type="hidden" name="category" value={f.category} /> : null}
             {f.q ? <input type="hidden" name="q" value={f.q} /> : null}
             <div>
