@@ -3,6 +3,7 @@ import { cacheLife, cacheTag } from "next/cache";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { CATALOG_TAG } from "@/lib/catalog";
+import { NAME_FONT_KEYS } from "@/lib/name-font-keys";
 
 /**
  * Editable page text for Our Story and Our Store (Admin → Pages).
@@ -36,6 +37,8 @@ export const storySchema = z.object({
   ctaEyebrow: text(60),
   ctaHeading: text(160),
   ctaText: text(400),
+  /** Font for the family names (Admin → Pages → Our story) */
+  nameFont: z.enum(NAME_FONT_KEYS).default("cinzel"),
 });
 export type StoryContent = z.infer<typeof storySchema>;
 export type StoryProfile = StoryContent["profiles"][number];
@@ -113,6 +116,7 @@ export const STORY_DEFAULT: StoryContent = {
   ctaEyebrow: "Visit us",
   ctaHeading: "Come and choose at ease, in Mylapore or from home",
   ctaText: "Walk into our showroom with your family, or book a video call and we will open the cupboards for you.",
+  nameFont: "cinzel",
 };
 
 export const STORE_PAGE_DEFAULT: StoreContent = {
@@ -168,4 +172,130 @@ async function cachedFaqs(): Promise<FaqItem[]> {
     orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
     select: { id: true, question: true, answer: true, linkLabel: true, linkHref: true },
   });
+}
+
+// ───── Customer support pages (Admin → Customer support) ─────
+
+export const SUPPORT_PAGES = {
+  contact: { path: "/contact", label: "Contact us" },
+  shipping: { path: "/policies/shipping", label: "Shipping information" },
+  returns: { path: "/policies/returns", label: "Returns & exchanges" },
+  privacy: { path: "/policies/privacy", label: "Privacy policy" },
+  terms: { path: "/policies/terms", label: "Terms of use" },
+  "saree-care": { path: "/saree-care", label: "Saree care" },
+} as const;
+export type SupportKey = keyof typeof SUPPORT_PAGES;
+export const isSupportKey = (k: string): k is SupportKey => Object.hasOwn(SUPPORT_PAGES, k);
+
+export const supportSchema = z.object({
+  title: text(100).min(2, "Enter a page title."),
+  intro: text(400),
+  body: text(20000),
+});
+export type SupportContent = z.infer<typeof supportSchema>;
+
+/** The text the site launched with. The body uses the blog format: ## heading, - bullet, [link text](/page). */
+export const SUPPORT_DEFAULTS: Record<SupportKey, SupportContent> = {
+  contact: {
+    title: "Contact us",
+    intro: "We're happy to help you choose, track an order, or answer any question.",
+    body: `## See sarees live
+[Book a video call](/video-call) and we'll show you sarees in natural light.
+
+## Questions
+Many answers are on our [FAQ page](/faq).`,
+  },
+  shipping: {
+    title: "Shipping policy",
+    intro: "",
+    body: `## Delivery within India
+- Free insured shipping on orders above ₹5,000. A flat ₹150 fee applies below that.
+- Orders are dispatched within 2 business days. Stitched blouses take 7–10 extra days.
+- Delivery usually takes 3–7 business days depending on your location.
+- You'll receive tracking details on WhatsApp and email once your order ships.
+
+## Cash on Delivery
+COD is available on orders up to ₹50,000. We call to confirm every COD order before dispatch.
+
+## International shipping
+Currently we ship within India only.`,
+  },
+  returns: {
+    title: "Returns & exchanges",
+    intro: "",
+    body: `## Exchanges
+You can request an exchange within 7 days of delivery if the saree is unused, unwashed and has all tags and the Silk Mark label intact.
+
+## Not eligible
+- Sarees with a stitched blouse, fall & pico done, or other customisation.
+- Sarees bought on clearance sale.
+
+## Damaged or wrong item
+Please share an unboxing video within 48 hours of delivery and we'll arrange a free pickup and replacement or full refund.
+
+## Refunds
+Approved refunds are made to the original payment method within 5–7 business days of receiving the return.`,
+  },
+  privacy: {
+    title: "Privacy policy",
+    intro: "",
+    body: `We respect your privacy and handle your personal data in line with India's Digital Personal Data Protection Act, 2023.
+
+## What we collect
+- Your name, mobile number, email and delivery address, to process and deliver orders.
+- If you create an account, your password is stored scrambled (hashed). We can never read it.
+- Payment details are handled by Razorpay. We never see or store your card or UPI details.
+
+## How we use it
+- To fulfil orders, send order updates, and provide customer support.
+- To send offers only if you ask for them. You can stop them at any time.
+
+## Sharing
+We share your details only with our delivery and payment partners, as needed to complete your order. We never sell your data.
+
+## Contact
+For any privacy request, including deleting your data, call or WhatsApp us on 95001 08280, or visit our store in Mylapore.`,
+  },
+  terms: {
+    title: "Terms of use",
+    intro: "",
+    body: `By using this website and placing an order, you agree to these terms.
+
+## Products
+Handwoven sarees may have slight variations in colour and weave. These are a mark of handcraft, not a defect. Colours may look slightly different on different screens.
+
+## Pricing
+All prices are in Indian Rupees and include GST. We reserve the right to correct pricing errors and cancel affected orders with a full refund.
+
+## Orders
+An order is confirmed once payment is received, or once a Cash on Delivery order is confirmed by phone.
+
+## Business details
+Sri Meenakshi Silk House, Shop No.5, 7, Ramakrishna Mutt Rd, Venkatesa Agraharam, Mylapore, Chennai, Tamil Nadu 600004.`,
+  },
+  "saree-care": {
+    title: "Caring for your silk",
+    intro: "A silk saree cared for well can be passed down for generations.",
+    body: `## Cleaning
+- Dry clean only for the first few washes. Never machine wash pure silk.
+- Remove stains quickly by dabbing gently. Don't rub, especially on zari.
+- Never use bleach or strong detergents.
+
+## Storage
+- Wrap each saree in a soft cotton or muslin cloth. Avoid plastic covers, as silk needs to breathe.
+- Refold every two to three months along different lines to prevent permanent creases.
+- Keep away from direct sunlight and damp places. Silica gel sachets help in humid weather.
+
+## Ironing
+- Iron on low heat from the reverse side, with a cotton cloth between the iron and the saree.
+- Never spray water directly on silk; it can leave marks.
+
+## Zari polishing
+Over the years, zari may lose its shine. Contact us about our zari polishing service.`,
+  },
+};
+
+export async function getSupportPage(key: SupportKey) {
+  await connection();
+  return read(`support-${key}`, supportSchema, SUPPORT_DEFAULTS[key]);
 }

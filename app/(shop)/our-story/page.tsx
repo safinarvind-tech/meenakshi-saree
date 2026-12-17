@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
-import { Great_Vibes } from "next/font/google";
 import { getStoryContent, type StoryProfile } from "@/lib/pages";
+import { NAME_FONTS } from "@/lib/name-fonts";
 
 export const metadata: Metadata = {
   title: "Our story",
@@ -14,8 +14,8 @@ export const metadata: Metadata = {
 // Small uppercase label above headings (design: Jost 500 · 12px · tracking 0.2em · Silk Red)
 const eyebrow = "text-xs font-medium tracking-[0.2em] text-silk uppercase";
 
-// Handwritten script used only for the family's names, so they stand out from the rest of the page.
-const script = Great_Vibes({ weight: "400", subsets: ["latin"], display: "swap" });
+// The family's names use their own font (chosen in Admin → Pages → Our story), so they stand out.
+type NameFont = (typeof NAME_FONTS)[keyof typeof NAME_FONTS];
 
 const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
@@ -77,7 +77,7 @@ async function Story() {
       </section>
 
       {c.profiles.map((p, i) => (
-        <ProfileSection key={p.key} profile={p} names={names} flip={i % 2 === 1} tinted={i % 2 === 0} />
+        <ProfileSection key={p.key} profile={p} names={names} font={NAME_FONTS[c.nameFont] ?? NAME_FONTS.cinzel} flip={i % 2 === 1} tinted={i % 2 === 0} />
       ))}
 
       <section className="wrap py-14 text-center sm:py-22">
@@ -107,7 +107,7 @@ async function Story() {
   );
 }
 
-function ProfileSection({ profile: p, names, flip, tinted }: { profile: StoryProfile; names: string[]; flip: boolean; tinted: boolean }) {
+function ProfileSection({ profile: p, names, font, flip, tinted }: { profile: StoryProfile; names: string[]; font: NameFont; flip: boolean; tinted: boolean }) {
   return (
     <section className={tinted ? "bg-sandal" : "bg-ivory"} aria-labelledby={`profile-${p.key}`}>
       <div className="wrap grid items-start gap-8 py-14 sm:py-22 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-16">
@@ -124,7 +124,7 @@ function ProfileSection({ profile: p, names, flip, tinted }: { profile: StoryPro
             >
               <div>
                 <p className="font-serif text-[96px] leading-none font-medium text-zari-light">{p.name.replace("Mrs. ", "").charAt(0)}</p>
-                <p className={`${script.className} mt-4 px-4 text-[34px] leading-tight text-zari-light`}>{p.name}</p>
+                <p className={`${font.className} ${font.small} mt-4 px-4 leading-tight text-balance text-zari-light`}>{p.name}</p>
               </div>
             </div>
           )}
@@ -132,7 +132,7 @@ function ProfileSection({ profile: p, names, flip, tinted }: { profile: StoryPro
         </div>
 
         <div className={flip ? "lg:order-1" : ""}>
-          <p className={`${script.className} text-[46px] leading-[1.05] text-silk sm:text-[60px]`}>{p.name}</p>
+          <p className={`${font.className} ${font.big} text-balance text-silk`}>{p.name}</p>
           <div className="mt-3 flex items-center gap-3" aria-hidden>
             <span className="h-px w-10 bg-zari" />
             <span className="size-1.5 rotate-45 bg-zari" />
@@ -150,7 +150,7 @@ function ProfileSection({ profile: p, names, flip, tinted }: { profile: StoryPro
           {p.quote && (
             <figure className="mt-8 border-l-2 border-zari pl-5 sm:pl-6">
               <blockquote className="font-serif text-[22px] leading-[1.35] font-medium text-earth italic">“{p.quote}”</blockquote>
-              <figcaption className={`${script.className} mt-2 text-[30px] leading-tight text-silk`}>— {p.name}</figcaption>
+              <figcaption className={`${font.className} ${font.small} mt-3 leading-tight text-silk`}>— {p.name}</figcaption>
             </figure>
           )}
         </div>

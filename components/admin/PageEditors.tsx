@@ -5,6 +5,7 @@ import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
 import type { PageState } from "@/app/admin/(panel)/pages/actions";
 import type { StoreContent, StoryContent, StoryProfile } from "@/lib/pages";
 import { compressImage } from "@/lib/compress-image";
+import { NAME_FONTS, NAME_FONT_KEYS } from "@/lib/name-fonts";
 
 type Action = (prev: PageState, fd: FormData) => Promise<PageState>;
 
@@ -125,6 +126,24 @@ export function OurStoryEditor({ initial, action }: { initial: StoryContent; act
         <Text label="Small label above the heading" value={c.eyebrow} onChange={(v) => set({ eyebrow: v })} max={80} />
         <Text label="Heading" value={c.heading} onChange={(v) => set({ heading: v })} max={140} />
         <Text label="Introduction" value={c.intro} onChange={(v) => set({ intro: v })} rows={3} max={800} />
+      </Section>
+
+      <Section title="Font for the family names">
+        <p className="-mt-2 text-sm text-muted">The names above each story, under the quotes and on a photo card use this font.</p>
+        <div className="grid gap-3 sm:grid-cols-2">
+          {NAME_FONT_KEYS.map((k) => {
+            const f = NAME_FONTS[k];
+            return (
+              <label key={k} className={`flex cursor-pointer gap-3 rounded-xl border p-4 ${c.nameFont === k ? "border-plum bg-tint" : "border-line hover:border-plum/50"}`}>
+                <input type="radio" name="nameFont" checked={c.nameFont === k} onChange={() => set({ nameFont: k })} className="mt-1.5 accent-plum" />
+                <span className="min-w-0">
+                  <span className={`${f.className} block truncate text-[28px] leading-tight text-silk`}>{c.profiles[1]?.name || c.profiles[0]?.name || "Velumani Kanagaraj"}</span>
+                  <span className="mt-1 block text-xs text-muted">{f.label}</span>
+                </span>
+              </label>
+            );
+          })}
+        </div>
       </Section>
 
       <Section title="Timeline">

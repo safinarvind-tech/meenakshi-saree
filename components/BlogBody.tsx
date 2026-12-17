@@ -1,4 +1,32 @@
+import Link from "next/link";
 import { parseBody, type Block } from "@/lib/blog-format";
+
+/** [link text](/page) or [link text](https://…) inside a line. Nothing else is turned into HTML. */
+const LINK = /\[([^\]\n]{1,120})\]\((\/[^\s)]*|https:\/\/[^\s)]+)\)/g;
+
+export function Inline({ text }: { text: string }) {
+  const out: React.ReactNode[] = [];
+  let last = 0;
+  for (const m of text.matchAll(LINK)) {
+    const i = m.index ?? 0;
+    if (i > last) out.push(text.slice(last, i));
+    const [, label, href] = m;
+    out.push(
+      href.startsWith("/") && !href.startsWith("//") ? (
+        <Link key={i} href={href} className="text-plum underline underline-offset-4">
+          {label}
+        </Link>
+      ) : (
+        <a key={i} href={href} target="_blank" rel="noopener noreferrer" className="text-plum underline underline-offset-4">
+          {label}
+        </a>
+      ),
+    );
+    last = i + m[0].length;
+  }
+  if (last < text.length) out.push(text.slice(last));
+  return out;
+}
 
 /** Shows a blog post's text. Used on the blog page and in the admin preview. Text only, never HTML. */
 export function BlogBody({ body }: { body: string }) {
@@ -21,7 +49,9 @@ function BlockView({ block: b }: { block: Block }) {
       return (
         <ul className="ml-5 list-disc space-y-2 marker:text-gold">
           {b.items.map((item, j) => (
-            <li key={j}>{item}</li>
+            <li key={j}>
+              <Inline text={item} />
+            </li>
           ))}
         </ul>
       );
@@ -29,16 +59,26 @@ function BlockView({ block: b }: { block: Block }) {
       return (
         <ol className="ml-5 list-decimal space-y-2 marker:text-gold">
           {b.items.map((item, j) => (
-            <li key={j}>{item}</li>
+            <li key={j}>
+              <Inline text={item} />
+            </li>
           ))}
         </ol>
       );
     case "note":
-      return <p className="border-l-4 border-gold bg-gold-light/20 px-5 py-4 text-ink">{b.text}</p>;
+      return (
+        <p className="border-l-4 border-gold bg-gold-light/20 px-5 py-4 text-ink">
+          <Inline text={b.text} />
+        </p>
+      );
     case "table":
       return <Table head={b.head} rows={b.rows} />;
     default:
-      return <p>{b.text}</p>;
+      return (
+        <p>
+          <Inline text={b.text} />
+        </p>
+      );
   }
 }
 
