@@ -5,7 +5,7 @@ import { formatINR } from "@/lib/format";
 
 export function ProductCard({ product, priority = false, eyebrow }: { product: ProductCardData; priority?: boolean; eyebrow?: string }) {
   const img = product.images[0];
-  const soldOut = product.stock <= 0;
+  const soldOut = product.stock <= 0 || product.status === "SOLD_OUT";
   return (
     <Link href={`/product/${product.slug}`} className="group block min-w-0 rounded-2xl border border-line bg-white p-2 pb-4 transition-shadow sm:p-2.5 sm:pb-5 hover:shadow-[0_12px_40px_rgba(47,58,38,0.10)]">
       <div className="relative aspect-[3/4] overflow-hidden rounded-2xl bg-soft sm:rounded-2xl">

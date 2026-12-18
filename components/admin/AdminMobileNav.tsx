@@ -3,77 +3,51 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Suspense, useState } from "react";
-import {
-  ExternalLink,
-  FileText,
-  FolderTree,
-  Globe,
-  HelpCircle,
-  ImageIcon,
-  KeyRound,
-  LifeBuoy,
-  LayoutDashboard,
-  LayoutList,
-  LogOut,
-  Menu,
-  MessageSquareQuote,
-  Newspaper,
-  Package,
-  ShoppingCart,
-  Store,
-  Tag,
-  Users,
-  X,
-} from "lucide-react";
+import { Boxes, ExternalLink, KeyRound, LayoutDashboard, LogOut, Menu, Package, ShoppingCart, X } from "lucide-react";
 import { logout } from "@/app/admin/(auth)/login/actions";
+import { AFTER_MENU, WEBSITE_EDIT_MENU, isActive } from "./menu";
 
 const TABS = [
   { href: "/admin", label: "Home", icon: LayoutDashboard },
   { href: "/admin/orders", label: "Orders", icon: ShoppingCart },
   { href: "/admin/products", label: "Products", icon: Package },
-  { href: "/admin/categories", label: "Categories", icon: FolderTree },
+  { href: "/admin/stock", label: "Stock", icon: Boxes },
 ];
-const MORE = [
-  { href: "/admin/banners", label: "Banners", icon: ImageIcon },
-  { href: "/admin/blog", label: "Blog", icon: Newspaper },
-  { href: "/admin/sections", label: "Homepage sections", icon: LayoutList },
-  { href: "/admin/seo", label: "SEO", icon: Globe },
-  { href: "/admin/pages", label: "Pages", icon: FileText },
-  { href: "/admin/faqs", label: "FAQs", icon: HelpCircle },
-  { href: "/admin/support", label: "Customer support", icon: LifeBuoy },
-  { href: "/admin/stories", label: "Customer stories", icon: MessageSquareQuote },
-  { href: "/admin/store", label: "Store details", icon: Store },
-  { href: "/admin/coupons", label: "Coupons", icon: Tag },
-  { href: "/admin/customers", label: "Customers", icon: Users },
-  { href: "/admin/account", label: "My account", icon: KeyRound },
-];
-
-const isActive = (pathname: string | undefined, href: string) =>
-  pathname != null && (href === "/admin" ? pathname === "/admin" : pathname.startsWith(href));
+const MORE = [...AFTER_MENU, { href: "/admin/account", label: "My account", icon: KeyRound }];
 
 function Bar({ pathname }: { pathname?: string }) {
   const [open, setOpen] = useState(false);
-  const moreActive = MORE.some((m) => isActive(pathname, m.href));
+  const moreActive = [...WEBSITE_EDIT_MENU, ...MORE].some((m) => isActive(pathname, m.href));
 
   return (
     <>
-      {open && (
-        <div className="fixed inset-0 z-40 bg-ink/40 lg:hidden" onClick={() => setOpen(false)} aria-hidden />
-      )}
+      {open && <div className="fixed inset-0 z-40 bg-ink/40 lg:hidden" onClick={() => setOpen(false)} aria-hidden />}
       <div
-        className={`fixed inset-x-3 z-50 rounded-3xl bg-white p-2 shadow-2xl transition-all duration-200 lg:hidden ${
+        className={`fixed inset-x-3 z-50 max-h-[calc(100dvh-120px)] overflow-y-auto rounded-3xl bg-white p-2 shadow-2xl transition-all duration-200 lg:hidden ${
           open ? "bottom-[calc(84px+env(safe-area-inset-bottom))] opacity-100" : "pointer-events-none bottom-16 opacity-0"
         }`}
         role="menu"
       >
+        <p className="px-4 pt-2 pb-1 text-xs font-medium tracking-wide text-muted uppercase">Website edit</p>
+        <div className="grid grid-cols-2">
+          {WEBSITE_EDIT_MENU.map(({ href, label, icon: Icon }) => (
+            <Link
+              key={href}
+              href={href}
+              onClick={() => setOpen(false)}
+              className={`flex items-center gap-2.5 rounded-2xl px-4 py-3 text-[15px] ${isActive(pathname, href) ? "bg-soft font-medium" : "active:bg-mist"}`}
+            >
+              <Icon className="size-[18px] shrink-0 text-plum" strokeWidth={1.6} /> {label}
+            </Link>
+          ))}
+        </div>
+        <div className="mt-1 border-t border-line pt-1" />
         {MORE.map(({ href, label, icon: Icon }) => (
           <Link
             key={href}
             href={href}
             onClick={() => setOpen(false)}
-            className={`flex items-center gap-3 rounded-2xl px-4 py-3.5 text-base ${
-              isActive(pathname, href) ? "bg-soft font-medium" : "active:bg-mist"
-            }`}
+            className={`flex items-center gap-3 rounded-2xl px-4 py-3.5 text-base ${isActive(pathname, href) ? "bg-soft font-medium" : "active:bg-mist"}`}
           >
             <Icon className="size-5 text-plum" strokeWidth={1.6} /> {label}
           </Link>
@@ -88,10 +62,7 @@ function Bar({ pathname }: { pathname?: string }) {
         </form>
       </div>
 
-      <nav
-        className="fixed inset-x-0 bottom-0 z-50 border-t border-white/10 bg-plum pb-[env(safe-area-inset-bottom)] text-paper lg:hidden"
-        aria-label="Admin"
-      >
+      <nav className="fixed inset-x-0 bottom-0 z-50 border-t border-white/10 bg-plum pb-[env(safe-area-inset-bottom)] text-paper lg:hidden" aria-label="Admin">
         <div className="grid grid-cols-5">
           {TABS.map(({ href, label, icon: Icon }) => {
             const active = isActive(pathname, href) && !open;

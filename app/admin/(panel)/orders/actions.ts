@@ -1,41 +1,114 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { refreshCatalog } from "@/lib/catalog-cache";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { requireAdmin } from "@/lib/session";
-import { cancelOrder } from "@/lib/orders";
+import { formatDate } from "@/lib/format";
+import { PAYMENT_MODES } from "@/lib/payment-modes";
 
-const updateSchema = z.object({
-  status: z.enum(["PENDING", "CONFIRMED", "PACKED", "SHIPPED", "DELIVERED", "RETURNED"]),
-  paymentStatus: z.enum(["PENDING", "PAID", "FAILED", "REFUNDED"]),
-  courier: z.string().trim().max(60).transform((v) => v || null),
-  trackingNumber: z.string().trim().max(80).transform((v) => v || null),
-  adminNote: z.string().trim().max(2000).transform((v) => v || null),
-});
+export type MarkState = { ok?: boolean; error?: string };
 
-export async function updateOrder(orderId: string, _prev: { ok?: boolean; error?: string }, formData: FormData) {
-  await requireAdmin();
-  const parsed = updateSchema.safeParse(Object.fromEntries(formData));
+/** "2026-12-18T15:10" typed in the admin, read as Indian time. */
+const istDateTime = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/, "Enter the date and time.")
+  .transform((v) => new Date(`${v}:00+05:30`))
+  .refine((d) => !Number.isNaN(d.getTime()), "Enter a valid date and time.");
+
+const paymentSchema = z.discriminatedUnion("received", [
+  z.object({ received: z.literal("yes"), mode: z.enum(PAYMENT_MODES, { error: "Choose how the payment was made." }), at: istDateTime }),
+  z.object({ received: z.literal("no") }),
+]);
+const deliverySchema = z.discriminatedUnion("delivered", [
+  z.object({ delivered: z.literal("yes"), at: istDateTime }),
+  z.object({ delivered: z.literal("no") }),
+]);
+
+/** Every change is written to the order's history with who made it and when, so the records can be trusted later. */
+const logLine = (text: string, by: string) => `${formatDate(new Date())} · ${by}: ${text}`;
+const appendLog = (note: string | null, line: string) => [note, line].filter(Boolean).join("\n");
+
+function checkTime(at: Date, placed: Date) {
+  if (at.getTime() > Date.now() + 5 * 60 * 1000) return "The date and time can't be in the future.";
+  if (at.getTime() < placed.getTime() - 60 * 1000) return `The date and time can't be before the order was placed (${formatDate(placed)}).`;
+  return null;
+}
+
+function refresh(orderId: string) {
+  revalidatePath("/admin/orders");
+  revalidatePath(`/admin/orders/${orderId}`);
+  revalidatePath("/admin");
+}
+
+export async function markPayment(orderId: string, _prev: MarkState, formData: FormData): Promise<MarkState> {
+  const admin = await requireAdmin();
+  const parsed = paymentSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { error: parsed.error.issues[0].message };
   const order = await db.order.findUnique({ where: { id: orderId } });
   if (!order) return { error: "Order not found." };
-  if (order.status === "CANCELLED") return { error: "Cancelled orders can't be changed." };
-  if (parsed.data.status === "SHIPPED" && !parsed.data.trackingNumber) {
-    return { error: "Add the courier tracking number before marking as shipped." };
+  if (order.status === "CANCELLED") return { error: "This order is cancelled." };
+  const d = parsed.data;
+
+  if (d.received === "yes") {
+    const bad = checkTime(d.at, order.createdAt);
+    if (bad) return { error: bad };
+    await db.order.update({
+      where: { id: orderId },
+      data: {
+        paymentStatus: "PAID",
+        paymentMode: d.mode,
+        paymentReceivedAt: d.at,
+        status: order.status === "PENDING" ? "CONFIRMED" : order.status,
+        adminNote: appendLog(order.adminNote, logLine(`Payment received · ${d.mode} · ${formatDate(d.at)}`, admin.name)),
+      },
+    });
+  } else {
+    // Online payments are confirmed by Razorpay itself and can't be undone here
+    if (order.razorpayPaymentId) return { error: "This was paid online through Razorpay, so it stays marked as received." };
+    if (order.paymentStatus !== "PAID") return { ok: true };
+    await db.order.update({
+      where: { id: orderId },
+      data: {
+        paymentStatus: "PENDING",
+        paymentMode: null,
+        paymentReceivedAt: null,
+        status: order.status === "CONFIRMED" ? "PENDING" : order.status,
+        adminNote: appendLog(order.adminNote, logLine("Payment changed to not received", admin.name)),
+      },
+    });
   }
-  await db.order.update({ where: { id: orderId }, data: parsed.data });
-  refreshCatalog();
-  revalidatePath(`/admin/orders/${orderId}`);
-  revalidatePath("/admin/orders");
+  refresh(orderId);
   return { ok: true };
 }
 
-export async function cancelOrderAction(orderId: string) {
-  const admin = await requireAdmin(["OWNER", "MANAGER"]);
-  await cancelOrder(orderId, `Cancelled by ${admin.name}.`);
-  refreshCatalog();
-  revalidatePath(`/admin/orders/${orderId}`);
-  revalidatePath("/admin/orders");
+export async function markDelivery(orderId: string, _prev: MarkState, formData: FormData): Promise<MarkState> {
+  const admin = await requireAdmin();
+  const parsed = deliverySchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return { error: parsed.error.issues[0].message };
+  const order = await db.order.findUnique({ where: { id: orderId } });
+  if (!order) return { error: "Order not found." };
+  if (order.status === "CANCELLED") return { error: "This order is cancelled." };
+  const d = parsed.data;
+
+  if (d.delivered === "yes") {
+    const bad = checkTime(d.at, order.createdAt);
+    if (bad) return { error: bad };
+    await db.order.update({
+      where: { id: orderId },
+      data: { deliveredAt: d.at, status: "DELIVERED", adminNote: appendLog(order.adminNote, logLine(`Delivered · ${formatDate(d.at)}`, admin.name)) },
+    });
+  } else {
+    if (!order.deliveredAt && order.status !== "DELIVERED") return { ok: true };
+    await db.order.update({
+      where: { id: orderId },
+      data: {
+        deliveredAt: null,
+        status: order.paymentStatus === "PAID" ? "CONFIRMED" : "PENDING",
+        adminNote: appendLog(order.adminNote, logLine("Delivery changed to not delivered", admin.name)),
+      },
+    });
+  }
+  refresh(orderId);
+  return { ok: true };
 }

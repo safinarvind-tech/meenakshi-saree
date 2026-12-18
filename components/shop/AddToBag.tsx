@@ -4,20 +4,23 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Check, ShoppingBag } from "lucide-react";
 import { useCart } from "@/lib/cart-store";
-import { ADD_ONS, ADD_ON_KEYS, BLOUSE_KEYS, BLOUSE_OPTIONS, unitPrice, type AddOn, type BlouseOption } from "@/lib/pricing";
+import { needsMeasurements, optionText, priceWithOptions, type ProductOptions } from "@/lib/pricing";
 import { formatINR } from "@/lib/format";
 
 type Props = {
-  product: { id: string; slug: string; name: string; price: number; stock: number; image: string | null };
+  /** options: the blouse choices and add-ons set on this product in the admin (either list may be empty). */
+  product: { id: string; slug: string; name: string; price: number; stock: number; image: string | null; options: ProductOptions };
 };
 
 export function AddToBag({ product }: Props) {
   const add = useCart((s) => s.add);
-  const [blouse, setBlouse] = useState<BlouseOption>("UNSTITCHED");
-  const [addOns, setAddOns] = useState<AddOn[]>([]);
+  const { options } = product;
+  const [blouse, setBlouse] = useState(options.blouse[0]?.id ?? "");
+  const [addOns, setAddOns] = useState<string[]>([]);
   const [added, setAdded] = useState(false);
   const soldOut = product.stock <= 0;
-  const price = unitPrice(product.price, blouse, addOns);
+  const chosen = priceWithOptions(product.price, options, blouse, addOns);
+  const price = chosen?.price ?? product.price;
 
   // Phones: when the main button scrolls off screen, show a fixed bar at the bottom.
   const mainButton = useRef<HTMLDivElement>(null);
@@ -41,7 +44,7 @@ export function AddToBag({ product }: Props) {
     };
   }, []);
 
-  function toggleAddOn(a: AddOn) {
+  function toggleAddOn(a: string) {
     setAdded(false);
     setAddOns((cur) => (cur.includes(a) ? cur.filter((x) => x !== a) : [...cur, a]));
   }
@@ -55,6 +58,7 @@ export function AddToBag({ product }: Props) {
       unitPrice: price,
       blouse,
       addOns,
+      optionText: chosen ? optionText(chosen.blouse, chosen.addOns) : "",
       quantity: 1,
       maxQuantity: product.stock,
     });
@@ -63,55 +67,59 @@ export function AddToBag({ product }: Props) {
 
   return (
     <div className="space-y-6">
-      <fieldset>
-        <legend className="mb-3 font-serif text-lg text-plum">Blouse</legend>
-        <div className="grid gap-2">
-          {BLOUSE_KEYS.map((k) => (
-            <label
-              key={k}
-              className={`flex cursor-pointer items-center justify-between rounded-2xl border px-4 py-3 transition ${
-                blouse === k ? "border-plum bg-white" : "border-line hover:border-ink/40"
-              }`}
-            >
-              <span className="flex items-center gap-3">
-                <input
-                  type="radio"
-                  name="blouse"
-                  value={k}
-                  checked={blouse === k}
-                  onChange={() => {
-                    setBlouse(k);
-                    setAdded(false);
-                  }}
-                  className="accent-plum"
-                />
-                {BLOUSE_OPTIONS[k].label}
-              </span>
-              <span className="text-sm text-muted">{BLOUSE_OPTIONS[k].price ? `+ ${formatINR(BLOUSE_OPTIONS[k].price)}` : "Included"}</span>
-            </label>
-          ))}
-        </div>
-        {blouse === "STITCHED" && (
-          <p className="mt-2 text-sm text-muted">We&apos;ll call you on WhatsApp after the order to take your measurements.</p>
-        )}
-      </fieldset>
+      {options.blouse.length > 0 && (
+        <fieldset>
+          <legend className="mb-3 font-serif text-lg text-plum">Blouse</legend>
+          <div className="grid gap-2">
+            {options.blouse.map(({ id: k, label, price: extra }) => (
+              <label
+                key={k}
+                className={`flex cursor-pointer items-center justify-between rounded-2xl border px-4 py-3 transition ${
+                  blouse === k ? "border-plum bg-white" : "border-line hover:border-ink/40"
+                }`}
+              >
+                <span className="flex items-center gap-3">
+                  <input
+                    type="radio"
+                    name="blouse"
+                    value={k}
+                    checked={blouse === k}
+                    onChange={() => {
+                      setBlouse(k);
+                      setAdded(false);
+                    }}
+                    className="accent-plum"
+                  />
+                  {label}
+                </span>
+                <span className="text-sm text-muted">{extra ? `+ ${formatINR(extra)}` : "Included"}</span>
+              </label>
+            ))}
+          </div>
+          {chosen?.blouse && needsMeasurements(chosen.blouse.label) && (
+            <p className="mt-2 text-sm text-muted">We&apos;ll call you on WhatsApp after the order to take your measurements.</p>
+          )}
+        </fieldset>
+      )}
 
-      <fieldset>
-        <legend className="mb-3 font-serif text-lg text-plum">Add-ons</legend>
-        <div className="flex flex-wrap gap-2">
-          {ADD_ON_KEYS.map((a) => (
-            <label
-              key={a}
-              className={`flex cursor-pointer items-center gap-2 rounded-lg border px-4 py-2.5 text-base transition ${
-                addOns.includes(a) ? "border-plum bg-white" : "border-line"
-              }`}
-            >
-              <input type="checkbox" checked={addOns.includes(a)} onChange={() => toggleAddOn(a)} className="accent-plum" />
-              {ADD_ONS[a].label} <span className="text-muted">+ {formatINR(ADD_ONS[a].price)}</span>
-            </label>
-          ))}
-        </div>
-      </fieldset>
+      {options.addOns.length > 0 && (
+        <fieldset>
+          <legend className="mb-3 font-serif text-lg text-plum">Add-ons</legend>
+          <div className="flex flex-wrap gap-2">
+            {options.addOns.map(({ id: a, label, price: extra }) => (
+              <label
+                key={a}
+                className={`flex cursor-pointer items-center gap-2 rounded-lg border px-4 py-2.5 text-base transition ${
+                  addOns.includes(a) ? "border-plum bg-white" : "border-line"
+                }`}
+              >
+                <input type="checkbox" checked={addOns.includes(a)} onChange={() => toggleAddOn(a)} className="accent-plum" />
+                {label} <span className="text-muted">{extra ? `+ ${formatINR(extra)}` : "Free"}</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      )}
 
       <div ref={mainButton} className="flex flex-col gap-3 sm:flex-row">
         <button type="button" onClick={handleAdd} disabled={soldOut} className="btn-primary flex-1 py-4 text-base">
@@ -124,9 +132,7 @@ export function AddToBag({ product }: Props) {
           </Link>
         )}
       </div>
-      {!soldOut && product.stock <= 2 && (
-        <p className="text-sm text-danger">Only {product.stock} left. Many of our sarees are one of a kind.</p>
-      )}
+      {!soldOut && product.stock <= 2 && <p className="text-sm text-danger">Only {product.stock} left. Many of our sarees are one of a kind.</p>}
 
       {!soldOut && (
         <div

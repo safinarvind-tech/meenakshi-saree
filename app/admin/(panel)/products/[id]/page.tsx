@@ -4,13 +4,14 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ExternalLink, Star, Trash2 } from "lucide-react";
 import { db } from "@/lib/db";
+import { getProductFormData } from "@/lib/product-form-data";
 import { requireAdmin } from "@/lib/session";
 import { PageHeader, TableSkeleton } from "@/components/admin/ui";
 import { ProductForm } from "@/components/admin/ProductForm";
 import { ConfirmButton } from "@/components/admin/ConfirmButton";
 import { deleteProduct, deleteProductImage, makeCoverImage, saveProduct } from "../actions";
 
-export const metadata = { title: "Edit saree" };
+export const metadata = { title: "Edit product" };
 
 export default function EditProductPage({ params, searchParams }: PageProps<"/admin/products/[id]">) {
   return (
@@ -30,32 +31,33 @@ async function EditProduct({
   const admin = await requireAdmin();
   const { id } = await params;
   const created = (await searchParams).created === "1";
-  const [product, categories] = await Promise.all([
-    db.product.findUnique({ where: { id }, include: { images: { orderBy: { sortOrder: "asc" } } } }),
-    db.category.findMany({ orderBy: [{ sortOrder: "asc" }, { name: "asc" }] }),
-  ]);
+  const product = await db.product.findUnique({ where: { id }, include: { images: { orderBy: { sortOrder: "asc" } } } });
   if (!product) notFound();
+  const formData = await getProductFormData(product);
+  const onSite = product.status === "ACTIVE" || product.status === "SOLD_OUT";
 
   return (
     <>
       <PageHeader
         title={product.name}
         action={
-          product.status === "ACTIVE" ? (
+          onSite ? (
             <Link href={`/product/${product.slug}`} target="_blank" className="btn-outline">
               View in store <ExternalLink className="size-4" />
             </Link>
           ) : null
         }
       >
-        <Link href="/admin/products" className="hover:underline">← All products</Link>
+        <Link href="/admin/products" className="hover:underline">
+          ← All products
+        </Link>
       </PageHeader>
 
       {created && (
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-emerald-50 px-4 py-3 text-emerald-800">
-          <span>Saree saved{product.status === "ACTIVE" ? " and now showing in the shop" : ". It is a draft, so customers can't see it yet"}.</span>
+          <span>Product saved{onSite ? " and now showing in the shop" : ". It is hidden, so customers can't see it yet"}.</span>
           <Link href="/admin/products/new" className="btn-primary px-4 py-2 text-sm">
-            Add another saree
+            Add another product
           </Link>
         </div>
       )}
@@ -92,13 +94,20 @@ async function EditProduct({
         </section>
       )}
 
-      <ProductForm product={product} categories={categories} action={saveProduct.bind(null, product.id)} />
+      <ProductForm product={product} {...formData} action={saveProduct.bind(null, product.id)} />
 
       {admin.role === "OWNER" && (
         <form action={deleteProduct.bind(null, product.id)} className="mt-10 rounded-2xl border border-danger/30 bg-white p-6">
           <h2 className="font-serif text-xl text-danger">Delete product</h2>
-          <p className="mt-1 text-sm text-muted">Products that have orders are archived instead, so your order history stays intact.</p>
-          <ConfirmButton message="Delete this product? This cannot be undone." className="btn mt-4 border border-danger text-danger hover:bg-danger hover:text-white">Delete product</ConfirmButton>
+          <p className="mt-1 text-sm text-muted">
+            It leaves the website, the stock totals and homepage sections. Products that have orders are kept in the order history.
+          </p>
+          <ConfirmButton
+            message="Delete this product? This cannot be undone."
+            className="btn mt-4 border border-danger text-danger hover:bg-danger hover:text-white"
+          >
+            Delete product
+          </ConfirmButton>
         </form>
       )}
     </>

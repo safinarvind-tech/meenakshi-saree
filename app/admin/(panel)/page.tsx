@@ -1,69 +1,112 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { AlertTriangle, IndianRupee, Layers, Package, ShoppingCart } from "lucide-react";
+import { AlertTriangle, Boxes, IndianRupee, Package, ShoppingCart } from "lucide-react";
 import { db } from "@/lib/db";
 import { requireAdmin } from "@/lib/session";
 import { releaseAbandonedOrders } from "@/lib/orders";
 import { formatDate, formatINR, orderNumber } from "@/lib/format";
-import { Card, OrderBadge, PageHeader, TableSkeleton } from "@/components/admin/ui";
+import { resolveRange, type DateRange } from "@/lib/date-range";
+import { Card, PageHeader, PaidTag, TableSkeleton } from "@/components/admin/ui";
+import { LiveClock } from "@/components/admin/LiveClock";
+import { RangePicker } from "@/components/admin/RangePicker";
 
 export const metadata = { title: "Dashboard" };
 
-export default function DashboardPage() {
+type SP = Record<string, string | string[] | undefined>;
+
+export default function DashboardPage({ searchParams }: PageProps<"/admin">) {
   return (
     <>
-      <PageHeader title="Dashboard" />
+      <PageHeader title="Dashboard">
+        <LiveClock />
+      </PageHeader>
       <Suspense fallback={<TableSkeleton />}>
-        <Dashboard />
+        <Dashboard searchParams={searchParams} />
       </Suspense>
     </>
   );
 }
 
-async function Dashboard() {
+/** Products that still exist (deleted ones are kept only for order history). */
+const notDeleted = { status: { not: "ARCHIVED" as const } };
+const liveOrders = { status: { not: "CANCELLED" as const } };
+
+async function Dashboard({ searchParams }: { searchParams: Promise<SP> }) {
   const admin = await requireAdmin();
   await releaseAbandonedOrders();
-  const now = new Date();
-  const todayIST = new Date(now.toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" }) + "T00:00:00+05:30");
-  const days30 = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
-  const live = { status: { notIn: ["CANCELLED" as const] } };
+  const sp = await searchParams;
+  const ordersRange = resolveRange(sp.o, sp.oFrom, sp.oTo);
+  const salesRange = resolveRange(sp.s, sp.sFrom, sp.sTo);
+  const inRange = (r: DateRange) => ({ ...liveOrders, createdAt: { gte: r.start, lt: r.end } });
 
-  const [today, month, toProcess, lowStock, onSale, recent] = await Promise.all([
-    db.order.aggregate({ where: { ...live, createdAt: { gte: todayIST } }, _count: true, _sum: { total: true } }),
-    db.order.aggregate({ where: { ...live, createdAt: { gte: days30 } }, _count: true, _sum: { total: true } }),
-    db.order.count({ where: { status: { in: ["PENDING", "CONFIRMED", "PACKED"] } } }),
+  const [orders, sales, totalProducts, stock, lowStock, recent] = await Promise.all([
+    db.order.aggregate({ where: inRange(ordersRange), _count: true, _sum: { total: true } }),
+    db.order.aggregate({ where: inRange(salesRange), _count: true, _sum: { total: true } }),
+    db.product.count({ where: notDeleted }),
+    db.product.aggregate({ where: notDeleted, _sum: { stock: true } }),
     db.product.findMany({ where: { status: "ACTIVE", stock: { lte: 1 } }, select: { id: true, name: true, stock: true }, take: 8 }),
-    db.product.count({ where: { status: "ACTIVE" } }),
     db.order.findMany({ orderBy: { createdAt: "desc" }, take: 8 }),
   ]);
 
-  const stats = [
-    { label: "Today's orders", value: String(today._count), sub: formatINR(today._sum.total ?? 0), icon: ShoppingCart, href: "/admin/orders" },
-    { label: "Last 30 days", value: formatINR(month._sum.total ?? 0), sub: `${month._count} orders`, icon: IndianRupee, href: "/admin/orders" },
-    { label: "To process", value: String(toProcess), sub: "Pending, confirmed, packed", icon: Package, href: "/admin/orders?status=PENDING" },
-    { label: "On the website", value: String(onSale), sub: onSale === 1 ? "Product for sale" : "Products for sale", icon: Layers, href: "/admin/products" },
-  ];
+  // Each card keeps the other card's period in the URL
+  const params = (r: DateRange, prefix: string) =>
+    Object.fromEntries(
+      Object.entries({ [prefix]: r.key, [`${prefix}From`]: r.key === "custom" ? r.from : "", [`${prefix}To`]: r.key === "custom" ? r.to : "" }).filter(
+        ([, v]) => v,
+      ),
+    );
+  const ordersLink = (r: DateRange) => `/admin/orders?${new URLSearchParams({ range: r.key, ...(r.key === "custom" ? { from: r.from, to: r.to } : {}) })}`;
+  const units = stock._sum.stock ?? 0;
 
   return (
     <>
-      <p className="-mt-4 mb-6 text-muted">Welcome back, {admin.name.split(" ")[0]}.</p>
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-        {stats.map(({ label, value, sub, icon: Icon, href }) => (
-          <Link key={label} href={href} className="min-w-0 rounded-2xl bg-white p-4 transition-shadow hover:shadow-md sm:p-5">
-            <div className="flex items-center justify-between gap-2 text-xs text-muted sm:text-sm">
-              {label} <Icon className="size-5 shrink-0 text-gold" strokeWidth={1.6} />
-            </div>
-            <p className="mt-2 truncate text-2xl font-semibold sm:mt-3 sm:text-3xl">{value}</p>
-            <p className="mt-1 text-xs text-muted sm:text-sm">{sub}</p>
-          </Link>
-        ))}
+      <p className="-mt-3 mb-6 text-muted">Welcome back, {admin.name.split(" ")[0]}.</p>
+      <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 sm:gap-4 xl:grid-cols-4">
+        <StatCard
+          label="Orders"
+          icon={ShoppingCart}
+          value={String(orders._count)}
+          sub={`${formatINR(orders._sum.total ?? 0)} · ${ordersRange.label}`}
+          href={ordersLink(ordersRange)}
+          picker={
+            <RangePicker
+              label="Orders period"
+              names={{ range: "o", from: "oFrom", to: "oTo" }}
+              value={ordersRange.key}
+              from={ordersRange.from}
+              to={ordersRange.to}
+              keep={params(salesRange, "s")}
+            />
+          }
+        />
+        <StatCard
+          label="Sales"
+          icon={IndianRupee}
+          value={formatINR(sales._sum.total ?? 0)}
+          sub={`${sales._count} order${sales._count === 1 ? "" : "s"} · ${salesRange.label}`}
+          href={ordersLink(salesRange)}
+          picker={
+            <RangePicker
+              label="Sales period"
+              names={{ range: "s", from: "sFrom", to: "sTo" }}
+              value={salesRange.key}
+              from={salesRange.from}
+              to={salesRange.to}
+              keep={params(ordersRange, "o")}
+            />
+          }
+        />
+        <StatCard label="Total products" icon={Package} value={String(totalProducts)} sub="See stock management" href="/admin/stock" />
+        <StatCard label="Total stocks" icon={Boxes} value={String(units)} sub={`Piece${units === 1 ? "" : "s"} in stock`} href="/admin/stock" />
       </div>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_340px]">
         <Card>
           <div className="mb-4 flex items-center justify-between">
             <h2 className="font-serif text-xl">Recent orders</h2>
-            <Link href="/admin/orders" className="py-2.5 text-sm text-muted hover:text-ink">View all →</Link>
+            <Link href="/admin/orders?range=6m" className="py-2.5 text-sm text-muted hover:text-ink">
+              View all →
+            </Link>
           </div>
           {recent.length === 0 ? (
             <p className="py-8 text-center text-muted">No orders yet. They&apos;ll appear here as soon as customers check out.</p>
@@ -77,7 +120,7 @@ async function Dashboard() {
                       <span className="block text-xs text-muted">{formatDate(o.createdAt)}</span>
                     </span>
                     <span className="flex shrink-0 flex-col items-end gap-1 sm:flex-row sm:items-center sm:gap-3">
-                      {formatINR(o.total)} <OrderBadge status={o.status} />
+                      {formatINR(o.total)} <PaidTag paid={o.paymentStatus === "PAID"} cancelled={o.status === "CANCELLED"} />
                     </span>
                   </Link>
                 </li>
@@ -90,12 +133,14 @@ async function Dashboard() {
             <AlertTriangle className="size-5 text-danger" strokeWidth={1.6} /> Low stock
           </h2>
           {lowStock.length === 0 ? (
-            <p className="text-sm text-muted">All active sarees have stock.</p>
+            <p className="text-sm text-muted">All active products have stock.</p>
           ) : (
             <ul className="text-sm">
               {lowStock.map((p) => (
                 <li key={p.id} className="flex items-center justify-between gap-3">
-                  <Link href={`/admin/products/${p.id}`} className="py-2.5 hover:underline">{p.name}</Link>
+                  <Link href={`/admin/products/${p.id}`} className="py-2.5 hover:underline">
+                    {p.name}
+                  </Link>
                   <span className={p.stock === 0 ? "text-danger" : "text-muted"}>{p.stock === 0 ? "Sold out" : `${p.stock} left`}</span>
                 </li>
               ))}
@@ -104,5 +149,34 @@ async function Dashboard() {
         </Card>
       </div>
     </>
+  );
+}
+
+function StatCard({
+  label,
+  icon: Icon,
+  value,
+  sub,
+  href,
+  picker,
+}: {
+  label: string;
+  icon: typeof Package;
+  value: string;
+  sub: string;
+  href: string;
+  picker?: React.ReactNode;
+}) {
+  return (
+    <div className="flex min-w-0 flex-col rounded-2xl bg-white p-4 sm:p-5">
+      <div className="flex items-center justify-between gap-2 text-sm text-muted">
+        {label} <Icon className="size-5 shrink-0 text-gold" strokeWidth={1.6} />
+      </div>
+      {picker && <div className="mt-2">{picker}</div>}
+      <Link href={href} className="group mt-2 block sm:mt-3">
+        <p className="truncate text-2xl font-semibold group-hover:underline sm:text-3xl">{value}</p>
+        <p className="mt-1 text-xs text-muted sm:text-sm">{sub}</p>
+      </Link>
+    </div>
   );
 }

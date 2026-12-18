@@ -96,7 +96,8 @@ model Category {
 enum ProductStatus {
   DRAFT
   ACTIVE
-  ARCHIVED
+  SOLD_OUT // shown in the shop as sold out, whatever the stock
+  ARCHIVED // deleted, but kept because it has orders
 }
 
 model Product {
@@ -114,7 +115,7 @@ model Product {
   colour       String?        // display name, e.g. Arakku Red
   colourHex      String?        // swatch colour, e.g. #B3121C
   occasion       String?        // Bridal, Festive, Everyday…
-  lengthMetres   Float          @default(6.3)
+  lengthMetres   Float?         // sarees only, optional
   blouseIncluded Boolean        @default(true)
   price          Int            // paise
   compareAtPrice Int?           // paise, original price for "sale"
@@ -126,6 +127,10 @@ model Product {
   seoDescription String?
   /// Comma-separated search keywords, used for Google and the shop search
   seoKeywords    String         @default("")
+  /// Choices for the customer, priced by the shop: { "blouse": [{ id, label, price }], "addOns": [...] }. Empty = none.
+  options        Json           @default("{}")
+  /// Products sharing this value are the same design in different colours; the shop shows them as colour swatches.
+  colourGroup    String?
   images         ProductImage[]
   orderItems     OrderItem[]
   wishlistedBy   WishlistItem[]
@@ -135,6 +140,7 @@ model Product {
   @@index([status, createdAt])
   @@index([status, price])
   @@index([categoryId])
+  @@index([colourGroup])
 }
 
 model ProductImage {
@@ -202,6 +208,11 @@ model Order {
   couponCode        String?
   paymentMethod     PaymentMethod
   paymentStatus     PaymentStatus @default(PENDING)
+  /// How the money came in (Cash, UPI, Card, Bank transfer, Online) and when; set by Razorpay or by the admin
+  paymentMode       String?
+  paymentReceivedAt DateTime?
+  /// When the customer received the parcel, entered by the admin
+  deliveredAt       DateTime?
   status            OrderStatus   @default(PENDING)
   razorpayOrderId   String?       @unique
   razorpayPaymentId String?
@@ -230,6 +241,8 @@ model OrderItem {
   image        String?
   unitPrice    Int      // paise, saree + options
   quantity     Int
+  /// Product type at the time of the order, e.g. "Sarees · Soft Silk"
+  category     String?
   blouseOption String?  // Unstitched / Stitched / Designer
   addOns       String[] // e.g. Fall & pico, Gift wrap
 

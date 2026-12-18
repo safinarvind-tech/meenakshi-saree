@@ -35,8 +35,11 @@ const PAYMENT_COLORS: Record<PaymentStatus, string> = {
 const PRODUCT_COLORS: Record<ProductStatus, string> = {
   DRAFT: "bg-stone-200 text-stone-700",
   ACTIVE: "bg-emerald-100 text-emerald-800",
+  SOLD_OUT: "bg-amber-100 text-amber-800",
   ARCHIVED: "bg-rose-100 text-rose-800",
 };
+/** Words the shop uses for each product status. */
+export const PRODUCT_STATUS_LABEL: Record<ProductStatus, string> = { ACTIVE: "Active", SOLD_OUT: "Sold out", DRAFT: "Hidden", ARCHIVED: "Deleted" };
 
 function Badge({ className, children }: { className: string; children: React.ReactNode }) {
   return <span className={`inline-block rounded-full px-2.5 py-1 text-xs font-medium whitespace-nowrap ${className}`}>{children}</span>;
@@ -45,7 +48,7 @@ const nice = (s: string) => s.charAt(0) + s.slice(1).toLowerCase();
 
 export const OrderBadge = ({ status }: { status: OrderStatus }) => <Badge className={ORDER_COLORS[status]}>{nice(status)}</Badge>;
 export const PaymentBadge = ({ status }: { status: PaymentStatus }) => <Badge className={PAYMENT_COLORS[status]}>{nice(status)}</Badge>;
-export const ProductBadge = ({ status }: { status: ProductStatus }) => <Badge className={PRODUCT_COLORS[status]}>{nice(status)}</Badge>;
+export const ProductBadge = ({ status }: { status: ProductStatus }) => <Badge className={PRODUCT_COLORS[status]}>{PRODUCT_STATUS_LABEL[status]}</Badge>;
 
 export function Tabs({ items }: { items: { href: string; label: string; active: boolean; count?: number }[] }) {
   return (
@@ -74,3 +77,13 @@ export function TableSkeleton() {
 
 export const th = "px-4 py-3 text-left text-xs font-medium tracking-wide text-muted uppercase";
 export const td = "px-4 py-3 align-middle";
+
+/** Payment received or not, for the recent orders list. */
+export function PaidTag({ paid, cancelled }: { paid: boolean; cancelled?: boolean }) {
+  if (cancelled) return <span className="rounded-full bg-stone-200 px-2.5 py-1 text-xs font-medium text-stone-600">Cancelled</span>;
+  return paid ? (
+    <span className="rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-medium text-emerald-800">Paid</span>
+  ) : (
+    <span className="rounded-full bg-amber-100 px-2.5 py-1 text-xs font-medium text-amber-800">Not paid</span>
+  );
+}

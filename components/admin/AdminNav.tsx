@@ -2,43 +2,56 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Suspense } from "react";
-import { ExternalLink, FileText, FolderTree, Globe, HelpCircle, ImageIcon, LifeBuoy, LayoutDashboard, LayoutList, MessageSquareQuote, Newspaper, Package, ShoppingCart, Store, Tag, Users } from "lucide-react";
+import { Suspense, useState } from "react";
+import { ChevronDown, ExternalLink, PencilRuler } from "lucide-react";
+import { AFTER_MENU, MAIN_MENU, WEBSITE_EDIT_MENU, isActive, type MenuItem } from "./menu";
 
-const ITEMS = [
-  { href: "/admin", label: "Dashboard", icon: LayoutDashboard },
-  { href: "/admin/orders", label: "Orders", icon: ShoppingCart },
-  { href: "/admin/products", label: "Products", icon: Package },
-  { href: "/admin/banners", label: "Banners", icon: ImageIcon },
-  { href: "/admin/blog", label: "Blog", icon: Newspaper },
-  { href: "/admin/categories", label: "Categories", icon: FolderTree },
-  { href: "/admin/sections", label: "Homepage sections", icon: LayoutList },
-  { href: "/admin/seo", label: "SEO", icon: Globe },
-  { href: "/admin/pages", label: "Pages", icon: FileText },
-  { href: "/admin/faqs", label: "FAQs", icon: HelpCircle },
-  { href: "/admin/support", label: "Customer support", icon: LifeBuoy },
-  { href: "/admin/stories", label: "Customer stories", icon: MessageSquareQuote },
-  { href: "/admin/store", label: "Store details", icon: Store },
-  { href: "/admin/coupons", label: "Coupons", icon: Tag },
-  { href: "/admin/customers", label: "Customers", icon: Users },
-];
-
-function Items({ horizontal, pathname }: { horizontal: boolean; pathname?: string }) {
-  const active = (href: string) =>
-    pathname != null && (href === "/admin" ? pathname === "/admin" : pathname.startsWith(href));
+function Item({ item, active, inset = false }: { item: MenuItem; active: boolean; inset?: boolean }) {
+  const { href, label, icon: Icon } = item;
   return (
-    <nav className={horizontal ? "flex gap-1" : "space-y-1"}>
-      {ITEMS.map(({ href, label, icon: Icon }) => (
-        <Link
-          key={href}
-          href={href}
-          className={`flex shrink-0 items-center gap-3 rounded-xl px-3 py-2.5 text-base transition-colors ${
-            active(href) ? "bg-white/15 text-white" : "text-paper/75 hover:bg-white/10 hover:text-white"
-          }`}
-        >
-          <Icon className="size-[18px]" strokeWidth={1.6} />
-          {label}
-        </Link>
+    <Link
+      href={href}
+      aria-current={active ? "page" : undefined}
+      className={`flex shrink-0 items-center gap-3 rounded-xl px-3 py-2.5 text-base transition-colors ${inset ? "py-2 pl-6 text-[15px]" : ""} ${
+        active ? "bg-white/15 text-white" : "text-paper/75 hover:bg-white/10 hover:text-white"
+      }`}
+    >
+      <Icon className="size-[18px] shrink-0" strokeWidth={1.6} />
+      {label}
+    </Link>
+  );
+}
+
+function Items({ pathname }: { pathname?: string }) {
+  const inWebsite = WEBSITE_EDIT_MENU.some((m) => isActive(pathname, m.href));
+  const [open, setOpen] = useState(inWebsite);
+  const shown = open || inWebsite;
+  return (
+    <nav className="space-y-1">
+      {MAIN_MENU.map((m) => (
+        <Item key={m.href} item={m} active={isActive(pathname, m.href)} />
+      ))}
+      <button
+        type="button"
+        onClick={() => setOpen(!shown)}
+        aria-expanded={shown}
+        className={`flex w-full cursor-pointer items-center gap-3 rounded-xl px-3 py-2.5 text-base transition-colors ${
+          inWebsite ? "text-white" : "text-paper/75 hover:bg-white/10 hover:text-white"
+        }`}
+      >
+        <PencilRuler className="size-[18px]" strokeWidth={1.6} />
+        Website edit
+        <ChevronDown className={`ml-auto size-4 transition-transform ${shown ? "rotate-180" : ""}`} />
+      </button>
+      {shown && (
+        <div className="space-y-0.5 border-l border-white/15 ml-5">
+          {WEBSITE_EDIT_MENU.map((m) => (
+            <Item key={m.href} item={m} active={isActive(pathname, m.href)} inset />
+          ))}
+        </div>
+      )}
+      {AFTER_MENU.map((m) => (
+        <Item key={m.href} item={m} active={isActive(pathname, m.href)} />
       ))}
       <Link href="/" target="_blank" className="flex shrink-0 items-center gap-3 rounded-xl px-3 py-2.5 text-base text-paper/75 hover:text-white">
         <ExternalLink className="size-[18px]" strokeWidth={1.6} /> View store
@@ -47,15 +60,18 @@ function Items({ horizontal, pathname }: { horizontal: boolean; pathname?: strin
   );
 }
 
-function ActiveItems({ horizontal }: { horizontal: boolean }) {
-  return <Items horizontal={horizontal} pathname={usePathname()} />;
+function ActiveItems() {
+  const pathname = usePathname();
+  // A fresh menu per section, so "Website edit" opens by itself on its pages
+  const inWebsite = WEBSITE_EDIT_MENU.some((m) => isActive(pathname, m.href));
+  return <Items key={inWebsite ? "website" : "other"} pathname={pathname} />;
 }
 
 /** The current-page highlight reads the URL, so it streams in inside <Suspense>. */
-export function AdminNav({ horizontal = false }: { horizontal?: boolean }) {
+export function AdminNav() {
   return (
-    <Suspense fallback={<Items horizontal={horizontal} />}>
-      <ActiveItems horizontal={horizontal} />
+    <Suspense fallback={<Items />}>
+      <ActiveItems />
     </Suspense>
   );
 }

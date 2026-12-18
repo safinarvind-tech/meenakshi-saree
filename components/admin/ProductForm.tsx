@@ -4,8 +4,12 @@ import { startTransition, useActionState, useEffect, useRef, useState } from "re
 import type { Category, Product } from "@/generated/prisma/client";
 import type { ProductFormState } from "@/app/admin/(panel)/products/actions";
 import { compressImage } from "@/lib/compress-image";
-import { DEFAULT_DETAIL_LABELS, readDetails } from "@/lib/product-details";
+import { readDetails } from "@/lib/product-details";
+import { productType } from "@/lib/product-types";
+import { readOptions } from "@/lib/pricing";
 import { DetailsEditor } from "./DetailsEditor";
+import { OptionsEditor } from "./OptionsEditor";
+import { ColourLinks, HomeSectionToggles, type ColourPick, type SectionToggle } from "./ProductExtras";
 
 const MAX_PHOTOS = 15;
 
@@ -15,17 +19,33 @@ type Props = {
   /** Pre-selected category for a new product (from Admin → Categories → Add product). */
   defaultCategoryId?: string;
   action: (prev: ProductFormState, formData: FormData) => Promise<ProductFormState>;
+  /** Other products that can be linked as the same design in another colour. */
+  colourProducts: ColourPick[];
+  colourLinked: string[];
+  /** Hand-picked homepage sections, with whether this product is in each. */
+  sections: SectionToggle[];
 };
 
 const rupees = (paise?: number | null) => (paise == null ? "" : String(paise / 100));
 
-export function ProductForm({ product, categories, defaultCategoryId, action }: Props) {
+export function ProductForm({ product, categories, defaultCategoryId, action, colourProducts, colourLinked, sections }: Props) {
   const [state, formAction, pending] = useActionState(action, {});
   const [previews, setPreviews] = useState<string[]>([]);
   const [preparing, setPreparing] = useState(false);
   const [photoNote, setPhotoNote] = useState("");
   const fileInput = useRef<HTMLInputElement>(null);
   const err = (k: string) => state.errors?.[k];
+
+  // Product type = main category (Sarees, Kurtis…). Only that type's categories are offered: no crossover.
+  const mains = categories.filter((c) => !c.parentId);
+  const startCategory = categories.find((c) => c.id === (product?.categoryId ?? defaultCategoryId));
+  const [mainId, setMainId] = useState(startCategory ? (startCategory.parentId ?? startCategory.id) : "");
+  const [categoryId, setCategoryId] = useState(startCategory?.id ?? "");
+  const main = mains.find((m) => m.id === mainId);
+  const subs = categories.filter((c) => c.parentId === mainId);
+  const type = productType(main?.slug);
+
+  const [swatch, setSwatch] = useState(product?.colourHex ?? "");
 
   // After a successful save, clear the chosen files so they aren't uploaded twice.
   useEffect(() => {
@@ -54,6 +74,11 @@ export function ProductForm({ product, categories, defaultCategoryId, action }: 
     setPreparing(false);
   }
 
+  const chooseMain = (id: string) => {
+    setMainId(id);
+    setCategoryId(id); // "General" until a sub-category is picked
+  };
+
   return (
     <form
       onSubmit={(e) => {
@@ -64,51 +89,8 @@ export function ProductForm({ product, categories, defaultCategoryId, action }: 
       className="grid gap-6 pb-16 lg:grid-cols-[1fr_340px] lg:pb-0"
     >
       <div className="space-y-6">
-        <Section title="Basic details">
-          <F label="Saree name" name="name" error={err("name")} className="sm:col-span-2">
-            <input id="name" name="name" defaultValue={product?.name} required className="field" placeholder="Arakku Red Korvai Kanjivaram" />
-          </F>
-          <F label="Stock code (SKU), optional" name="sku" error={err("sku")} className="sm:col-span-2">
-            <input id="sku" name="sku" defaultValue={product?.sku} className="field" placeholder="Leave empty to create one, e.g. SM-0016" />
-          </F>
-          <F label="Description" name="description" error={err("description")} className="sm:col-span-2">
-            <textarea id="description" name="description" defaultValue={product?.description} rows={5} className="field" />
-          </F>
-        </Section>
-
-        <Section title="Saree details">
-          <DetailsEditor
-            initial={product ? readDetails(product.details) : DEFAULT_DETAIL_LABELS.map((label) => ({ label, value: "" }))}
-            error={err("details")}
-          />
-        </Section>
-
-        <Section title="Colour, occasion and length">
-          <F label="Occasion" name="occasion">
-            <input id="occasion" name="occasion" defaultValue={product?.occasion ?? ""} className="field" placeholder="Bridal, Festive, Everyday" />
-          </F>
-          <F label="Colour name" name="colour">
-            <input id="colour" name="colour" defaultValue={product?.colour ?? ""} className="field" placeholder="Arakku Red" />
-          </F>
-          <F label="Swatch colour" name="colourHex" error={err("colourHex")}>
-            <input
-              id="colourHex"
-              name="colourHex"
-              type="color"
-              defaultValue={product?.colourHex ?? "#b3121c"}
-              className="h-12 w-full cursor-pointer rounded-2xl border border-line bg-white p-1"
-            />
-          </F>
-          <F label="Length (metres)" name="lengthMetres" error={err("lengthMetres")}>
-            <input id="lengthMetres" name="lengthMetres" type="number" step="0.1" defaultValue={product?.lengthMetres ?? 6.3} className="field" />
-          </F>
-          <label className="flex items-center gap-2.5 text-base sm:col-span-2">
-            <input type="checkbox" name="blouseIncluded" defaultChecked={product?.blouseIncluded ?? true} className="size-4 accent-plum" />
-            Includes blouse piece
-          </label>
-        </Section>
-
-        <Section title="Photos">
+        {/* 1. Photos */}
+        <Section title={product ? "Add more photos" : "Photos"} step={1}>
           <div className="sm:col-span-2">
             <input
               ref={fileInput}
@@ -138,6 +120,138 @@ export function ProductForm({ product, categories, defaultCategoryId, action }: 
           </div>
         </Section>
 
+        {/* 2. Basic details */}
+        <Section title="Basic details" step={2}>
+          <F label="Product name" name="name" error={err("name")} className="sm:col-span-2">
+            <input id="name" name="name" defaultValue={product?.name} required className="field" placeholder="Arakku Red Korvai Kanjivaram" />
+          </F>
+          <F label="Stock code (SKU), optional" name="sku" error={err("sku")} className="sm:col-span-2">
+            <input id="sku" name="sku" defaultValue={product?.sku} className="field" placeholder="Leave empty to create one, e.g. SM-0016" />
+          </F>
+          <F label="Description" name="description" error={err("description")} className="sm:col-span-2">
+            <textarea id="description" name="description" defaultValue={product?.description} rows={5} className="field" />
+          </F>
+        </Section>
+
+        {/* 3. Type and category */}
+        <Section title="What are you adding?" step={3}>
+          <div className="sm:col-span-2">
+            <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Product type">
+              {mains.map((m) => (
+                <button
+                  key={m.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={mainId === m.id}
+                  onClick={() => chooseMain(m.id)}
+                  className={`cursor-pointer rounded-xl border px-4 py-2.5 text-base transition-colors ${
+                    mainId === m.id ? "border-plum bg-plum text-white" : "border-line bg-white hover:border-plum"
+                  }`}
+                >
+                  {m.name}
+                </button>
+              ))}
+            </div>
+            {!mainId && <p className="mt-2 text-sm text-muted">Choose one. The rest of the form fills in to suit it.</p>}
+          </div>
+          <input type="hidden" name="categoryId" value={categoryId} />
+          {main && subs.length > 0 && (
+            <F label={`${main.name} category`} name="subCategory" className="sm:col-span-2">
+              <select id="subCategory" value={categoryId} onChange={(e) => setCategoryId(e.target.value)} className="field">
+                <option value={main.id}>General {main.name.toLowerCase()}</option>
+                {subs.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+              <p className="mt-1.5 text-sm text-muted">Only {main.name.toLowerCase()} categories are shown here.</p>
+            </F>
+          )}
+        </Section>
+
+        {/* 4. Details for this type, all optional */}
+        {mainId ? (
+          <Section title={`${type.noun} details`} step={4}>
+            <p className="-mt-2 text-sm text-muted sm:col-span-2">Everything here is optional. Leave out anything you don&apos;t know.</p>
+            <div className="border-b border-line pb-4 sm:col-span-2">
+              <DetailsEditor
+                // A new product starts with the rows that suit its type
+                key={product ? "saved" : mainId}
+                noun={type.noun.toLowerCase()}
+                initial={product ? readDetails(product.details) : type.rows.map((label) => ({ label, value: "" }))}
+                error={err("details")}
+              />
+            </div>
+            <F label="Occasion" name="occasion">
+              <input id="occasion" name="occasion" defaultValue={product?.occasion ?? ""} className="field" placeholder="Bridal, Festive, Everyday" />
+            </F>
+            <F label="Colour name" name="colour">
+              <input id="colour" name="colour" defaultValue={product?.colour ?? ""} className="field" placeholder="Arakku Red" />
+            </F>
+            <div>
+              <label htmlFor="swatch" className="label">
+                Swatch colour
+              </label>
+              <input type="hidden" name="colourHex" value={swatch} />
+              <div className="flex items-center gap-3">
+                <input
+                  id="swatch"
+                  type="color"
+                  value={swatch || "#b3121c"}
+                  onChange={(e) => setSwatch(e.target.value)}
+                  disabled={!swatch}
+                  className="h-12 min-w-0 flex-1 cursor-pointer rounded-2xl border border-line bg-white p-1 disabled:cursor-default disabled:opacity-30"
+                />
+                <label className="flex shrink-0 items-center gap-2 text-sm">
+                  <input type="checkbox" checked={!swatch} onChange={(e) => setSwatch(e.target.checked ? "" : "#b3121c")} className="size-4 accent-plum" />
+                  None
+                </label>
+              </div>
+              {err("colourHex") && <p className="mt-1.5 text-sm text-danger">{err("colourHex")}</p>}
+            </div>
+            {type.saree ? (
+              <F label="Length (metres)" name="lengthMetres" error={err("lengthMetres")}>
+                <input
+                  id="lengthMetres"
+                  name="lengthMetres"
+                  inputMode="decimal"
+                  defaultValue={product?.lengthMetres ?? (product ? "" : "6.3")}
+                  className="field"
+                  placeholder="6.3"
+                />
+              </F>
+            ) : (
+              <span className="max-sm:hidden" />
+            )}
+            {type.saree && (
+              <label className="flex items-center gap-2.5 text-base sm:col-span-2">
+                <input type="checkbox" name="blouseIncluded" defaultChecked={product?.blouseIncluded ?? true} className="size-4 accent-plum" />
+                Includes blouse piece
+              </label>
+            )}
+          </Section>
+        ) : (
+          <input type="hidden" name="detailsSkipped" value="1" />
+        )}
+
+        {/* 5. Choices with prices */}
+        {mainId && (
+          <Section title="Options and prices (optional)" step={5}>
+            <OptionsEditor key={type.saree ? "saree" : "other"} initial={readOptions(product?.options)} showBlouse={type.saree} />
+          </Section>
+        )}
+
+        {/* 6. Colours */}
+        <Section title="Other colours of this design (optional)" step={mainId ? 6 : 4}>
+          <ColourLinks products={colourProducts} initial={colourLinked} />
+        </Section>
+
+        {/* 7. Homepage */}
+        <Section title="Show on the homepage" step={mainId ? 7 : 5}>
+          <HomeSectionToggles sections={sections} />
+        </Section>
+
         <details className="rounded-2xl bg-white p-5 sm:p-6" open={Boolean(err("slug"))}>
           <summary className="cursor-pointer font-serif text-xl">More options (optional)</summary>
           <p className="mt-1 text-sm text-muted">Filled in automatically. Change only if you need to.</p>
@@ -149,38 +263,15 @@ export function ProductForm({ product, categories, defaultCategoryId, action }: 
         </details>
       </div>
 
-      <div className="order-first space-y-6 lg:order-none">
+      <div className="order-first space-y-6 lg:order-0">
         <div className="rounded-2xl bg-white p-5 sm:p-6 lg:sticky lg:top-6">
           <div className="space-y-4">
             <F label="Status" name="status">
               <select id="status" name="status" defaultValue={product?.status ?? "ACTIVE"} className="field">
-                <option value="ACTIVE">Active (visible in store)</option>
-                <option value="DRAFT">Draft (hidden)</option>
-                <option value="ARCHIVED">Archived</option>
-              </select>
-            </F>
-            <F label="Category" name="categoryId">
-              <select id="categoryId" name="categoryId" defaultValue={product?.categoryId ?? defaultCategoryId ?? ""} className="field">
-                <option value="">No category</option>
-                {categories
-                  .filter((m) => !m.parentId)
-                  .map((m) => {
-                    const subs = categories.filter((c) => c.parentId === m.id);
-                    return subs.length === 0 ? (
-                      <option key={m.id} value={m.id}>
-                        {m.name}
-                      </option>
-                    ) : (
-                      <optgroup key={m.id} label={m.name}>
-                        <option value={m.id}>{m.name} (general)</option>
-                        {subs.map((c) => (
-                          <option key={c.id} value={c.id}>
-                            {c.name}
-                          </option>
-                        ))}
-                      </optgroup>
-                    );
-                  })}
+                <option value="ACTIVE">Active (on the website)</option>
+                <option value="SOLD_OUT">Sold out (shows &quot;Sold out&quot;)</option>
+                <option value="DRAFT">Hidden (not on the website)</option>
+                {product?.status === "ARCHIVED" && <option value="ARCHIVED">Deleted</option>}
               </select>
             </F>
             <F label="Selling price (₹)" name="price" error={err("price")}>
@@ -223,7 +314,7 @@ export function ProductForm({ product, categories, defaultCategoryId, action }: 
           ) : state.saved ? (
             <span className="text-emerald-700">Saved.</span>
           ) : (
-            <span className="text-muted">{product ? product.name : "New saree"}</span>
+            <span className="text-muted">{product ? product.name : "New product"}</span>
           )}
         </span>
         <button className="btn-primary shrink-0 px-6 py-2.5" disabled={pending || preparing}>
@@ -234,10 +325,13 @@ export function ProductForm({ product, categories, defaultCategoryId, action }: 
   );
 }
 
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
+function Section({ title, step, children }: { title: string; step?: number; children: React.ReactNode }) {
   return (
     <section className="rounded-2xl bg-white p-5 sm:p-6">
-      <h2 className="mb-4 font-serif text-xl">{title}</h2>
+      <h2 className="mb-4 flex items-center gap-2.5 font-serif text-xl">
+        {step != null && <span className="grid size-7 shrink-0 place-items-center rounded-full bg-mist font-sans text-sm text-plum">{step}</span>}
+        {title}
+      </h2>
       <div className="grid gap-4 sm:grid-cols-2">{children}</div>
     </section>
   );

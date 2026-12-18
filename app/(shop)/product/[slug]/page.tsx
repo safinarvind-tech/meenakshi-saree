@@ -6,19 +6,23 @@ import { BadgeCheck, RotateCcw, Truck, Video } from "lucide-react";
 import { getProductBySlug, getRelatedProducts } from "@/lib/catalog";
 import { formatINR } from "@/lib/format";
 import { readDetails } from "@/lib/product-details";
+import { readOptions } from "@/lib/pricing";
+import { getCommonSeo, keywordList } from "@/lib/pages";
 import { Gallery } from "@/components/shop/Gallery";
 import { AddToBag } from "@/components/shop/AddToBag";
 import { ProductCard, ProductGridSkeleton } from "@/components/shop/ProductCard";
 
 export async function generateMetadata({ params }: PageProps<"/product/[slug]">): Promise<Metadata> {
   const { slug } = await params;
-  const product = await getProductBySlug(slug);
-  if (!product) return { title: "Saree not found" };
-  const description = product.seoDescription || product.description.slice(0, 160);
+  const [product, seo] = await Promise.all([getProductBySlug(slug), getCommonSeo()]);
+  if (!product) return { title: "Product not found" };
+  // One common SEO text and keyword list for every product (Admin → SEO)
+  const description = (product.description || seo.text).replace(/\s+/g, " ").slice(0, 160);
+  const keywords = [...new Set([product.name, product.colour, product.category?.name, ...keywordList(seo.keywords)].filter((k): k is string => Boolean(k)))];
   return {
-    title: product.seoTitle || product.name,
+    title: product.name,
     description,
-    keywords: product.seoKeywords ? product.seoKeywords.split(",").map((k) => k.trim()).filter(Boolean) : undefined,
+    keywords,
     openGraph: { title: product.name, description, images: product.images[0] ? [product.images[0].url] : [] },
   };
 }
@@ -35,14 +39,15 @@ export default function ProductPage({ params }: PageProps<"/product/[slug]">) {
 
 async function ProductContent({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const product = await getProductBySlug(slug);
+  const [product, seo] = await Promise.all([getProductBySlug(slug), getCommonSeo()]);
   if (!product) notFound();
+  const soldOut = product.status === "SOLD_OUT" || product.stock <= 0;
 
   const details = [
     ...readDetails(product.details).map((r): [string, string] => [r.label, r.value]),
     ["Colour", product.colour],
     ["Occasion", product.occasion],
-    ["Length", `${product.lengthMetres} m${product.blouseIncluded ? " (includes blouse piece)" : ""}`],
+    ["Length", product.lengthMetres ? `${product.lengthMetres} m${product.blouseIncluded ? " (includes blouse piece)" : ""}` : null],
     ["SKU", product.sku],
   ].filter((d): d is [string, string] => Boolean(d[1]));
 
@@ -58,7 +63,7 @@ async function ProductContent({ params }: { params: Promise<{ slug: string }> })
       "@type": "Offer",
       priceCurrency: "INR",
       price: (product.price / 100).toFixed(2),
-      availability: product.stock > 0 ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
+      availability: !soldOut ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
     },
   };
 
@@ -101,6 +106,32 @@ async function ProductContent({ params }: { params: Promise<{ slug: string }> })
 
           {product.description && <p className="mt-6 leading-relaxed whitespace-pre-line text-ink/85">{product.description}</p>}
 
+          {product.colourVersions.length > 0 && (
+            <div className="mt-6">
+              <p className="mb-2.5 text-sm text-muted">
+                Colour: <span className="text-ink">{product.colour || "—"}</span>
+              </p>
+              <ul className="flex flex-wrap gap-2.5" aria-label="Other colours">
+                {product.colourVersions.map((v) => {
+                  const current = v.id === product.id;
+                  return (
+                    <li key={v.id}>
+                      <Link
+                        href={`/product/${v.slug}`}
+                        aria-current={current ? "true" : undefined}
+                        title={[v.colour || v.name, v.status === "SOLD_OUT" || v.stock <= 0 ? "sold out" : ""].filter(Boolean).join(", ")}
+                        className={`grid size-11 place-items-center rounded-full border-2 transition ${current ? "border-plum" : "border-transparent hover:border-line"}`}
+                      >
+                        <span className="size-8 rounded-full border border-black/10" style={{ background: v.colourHex ?? "#ddd" }} />
+                        <span className="sr-only">{v.colour || v.name}</span>
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          )}
+
           <div className="mt-8">
             <AddToBag
               product={{
@@ -108,8 +139,9 @@ async function ProductContent({ params }: { params: Promise<{ slug: string }> })
                 slug: product.slug,
                 name: product.name,
                 price: product.price,
-                stock: product.stock,
+                stock: soldOut ? 0 : product.stock,
                 image: product.images[0]?.url ?? null,
+                options: readOptions(product.options),
               }}
             />
           </div>
@@ -135,7 +167,7 @@ async function ProductContent({ params }: { params: Promise<{ slug: string }> })
           {details.length > 0 && (
             <dl className="mt-8 divide-y divide-line border-y border-line">
               {details.map(([k, v], i) => (
-                <div key={`${i}-${k}`}className="flex justify-between gap-6 py-3 text-base">
+                <div key={`${i}-${k}`} className="flex justify-between gap-6 py-3 text-base">
                   <dt className="text-muted">{k}</dt>
                   <dd className="text-right">{v}</dd>
                 </div>
@@ -145,10 +177,15 @@ async function ProductContent({ params }: { params: Promise<{ slug: string }> })
         </div>
       </div>
 
+      {(seo.heading || seo.text) && (
+        <section className="mt-12 rounded-2xl bg-white p-5 sm:mt-16 sm:p-8" aria-label={seo.heading || "About our collection"}>
+          {seo.heading && <h2 className="font-serif text-2xl sm:text-3xl">{seo.heading}</h2>}
+          {seo.text && <p className={`leading-relaxed whitespace-pre-line text-ink/80 ${seo.heading ? "mt-3" : ""}`}>{seo.text}</p>}
+        </section>
+      )}
+
       <section className="mt-16 sm:mt-24">
-        <h2 className="h-display mb-6 text-3xl sm:mb-8 sm:text-4xl">
-          You may also love
-        </h2>
+        <h2 className="h-display mb-6 text-3xl sm:mb-8 sm:text-4xl">You may also love</h2>
         <Suspense fallback={<ProductGridSkeleton />}>
           <Related productId={product.id} categoryId={product.categoryId} />
         </Suspense>

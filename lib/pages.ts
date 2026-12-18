@@ -110,7 +110,8 @@ export const STORY_DEFAULT: StoryContent = {
         "After completing my MBA and spending four years in a corporate career, I chose to return and work alongside my father in our family business. Being part of the shop floor lets me learn directly from decades of hands-on experience while helping families pick weaves that suit both timeless tradition and today’s occasions.",
         "I am also passionate about growing our online presence so more people can discover Sri Meenakshi Silk House beyond our neighborhood. My goal is to share clear, honest views of our collections online and reach a wider audience while keeping the warm, personal care our family has offered since 1972.",
       ],
-      quote: "Carrying forward my late grandfather’s legacy means sharing our family’s honesty and silk collections with many more homes while keeping our personal touch intact.",
+      quote:
+        "Carrying forward my late grandfather’s legacy means sharing our family’s honesty and silk collections with many more homes while keeping our personal touch intact.",
     },
   ],
   ctaEyebrow: "Visit us",
@@ -299,3 +300,26 @@ export async function getSupportPage(key: SupportKey) {
   await connection();
   return read(`support-${key}`, supportSchema, SUPPORT_DEFAULTS[key]);
 }
+
+/**
+ * One SEO text for every product (Admin → SEO). The text is shown under each product,
+ * and the keywords go into each product page's search-engine tags.
+ */
+export const seoSchema = z.object({
+  heading: text(120).default(""),
+  text: text(5000).default(""),
+  keywords: text(1000).default(""),
+});
+export type SeoContent = z.infer<typeof seoSchema>;
+export const SEO_DEFAULT: SeoContent = { heading: "", text: "", keywords: "" };
+
+export async function getCommonSeo() {
+  await connection();
+  return read("seo-common", seoSchema, SEO_DEFAULT);
+}
+
+export const keywordList = (keywords: string) =>
+  keywords
+    .split(/[,\n]/)
+    .map((k) => k.trim())
+    .filter(Boolean);

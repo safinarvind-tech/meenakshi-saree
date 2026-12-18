@@ -15,6 +15,9 @@ import type { Prisma } from "@/generated/prisma/client";
  */
 export const CATALOG_TAG = "catalog";
 
+/** Products customers can see. Sold-out ones stay on the website, marked "Sold out". */
+const SHOWN: Prisma.ProductWhereInput["status"] = { in: ["ACTIVE", "SOLD_OUT"] };
+
 const cardSelect = {
   id: true,
   slug: true,
@@ -23,6 +26,7 @@ const cardSelect = {
   compareAtPrice: true,
   badge: true,
   stock: true,
+  status: true,
   colour: true,
   colourHex: true,
   images: { orderBy: { sortOrder: "asc" }, take: 1, select: { url: true, alt: true } },
@@ -95,7 +99,7 @@ async function cachedShopByCategory(perPanel: number) {
   const ids = mains.flatMap((m) => [m.id, ...m.children.map((c) => c.id)]);
   if (ids.length === 0) return [];
   const products = await db.product.findMany({
-    where: { status: "ACTIVE", categoryId: { in: ids } },
+    where: { status: SHOWN, categoryId: { in: ids } },
     orderBy: { createdAt: "desc" },
     take: 1000,
     select: { ...cardSelect, categoryId: true },
@@ -104,15 +108,14 @@ async function cachedShopByCategory(perPanel: number) {
     const all = products.filter((p) => p.categoryId != null && catIds.includes(p.categoryId));
     return { key, name, slug, total: all.length, products: all.slice(0, perPanel) };
   };
-  return mains
-    .map((m) => {
-      const subs = m.children.map((c) => panel(c.id, c.name, c.slug, [c.id]));
-      const whole = panel(m.id, m.name, m.slug, [m.id, ...m.children.map((c) => c.id)]);
-      // Products put straight into the main category (not a sub-category) get an "All" chip first
-      const direct = products.some((p) => p.categoryId === m.id);
-      const panels = subs.length === 0 ? [whole] : direct ? [{ ...whole, name: `All ${m.name}` }, ...subs] : subs;
-      return { id: m.id, name: m.name, slug: m.slug, panels };
-    });
+  return mains.map((m) => {
+    const subs = m.children.map((c) => panel(c.id, c.name, c.slug, [c.id]));
+    const whole = panel(m.id, m.name, m.slug, [m.id, ...m.children.map((c) => c.id)]);
+    // Products put straight into the main category (not a sub-category) get an "All" chip first
+    const direct = products.some((p) => p.categoryId === m.id);
+    const panels = subs.length === 0 ? [whole] : direct ? [{ ...whole, name: `All ${m.name}` }, ...subs] : subs;
+    return { id: m.id, name: m.name, slug: m.slug, panels };
+  });
 }
 
 /** Banners switched on in the admin, newest first. They play as a slideshow on the homepage. */
@@ -136,7 +139,7 @@ async function cachedNewArrivals(limit: number) {
   cacheTag(CATALOG_TAG);
   cacheLife("minutes");
   return db.product.findMany({
-    where: { status: "ACTIVE" },
+    where: { status: SHOWN },
     orderBy: { createdAt: "desc" },
     take: limit,
     select: cardSelect,
@@ -172,12 +175,15 @@ async function cachedSearch(f: ShopFilters) {
   "use cache";
   cacheTag(CATALOG_TAG);
   cacheLife("minutes");
-  const where: Prisma.ProductWhereInput = { status: "ACTIVE" };
+  const where: Prisma.ProductWhereInput = { status: SHOWN };
   // A main category also shows the products of its sub-categories
   if (f.category) where.category = { OR: [{ slug: f.category }, { parent: { slug: f.category } }] };
   if (f.colour) where.colour = { contains: f.colour, mode: "insensitive" };
   if (f.occasion) where.occasion = { equals: f.occasion, mode: "insensitive" };
-  if (f.inStock) where.stock = { gt: 0 };
+  if (f.inStock) {
+    where.stock = { gt: 0 };
+    where.status = "ACTIVE";
+  }
   if (f.min != null || f.max != null) {
     where.price = {
       ...(f.min != null ? { gte: f.min * 100 } : {}),
@@ -217,8 +223,8 @@ async function cachedFilterOptions() {
   cacheTag(CATALOG_TAG);
   cacheLife("minutes");
   const [colours, occasions] = await Promise.all([
-    db.product.findMany({ where: { status: "ACTIVE", colour: { not: null } }, distinct: ["colour"], select: { colour: true } }),
-    db.product.findMany({ where: { status: "ACTIVE", occasion: { not: null } }, distinct: ["occasion"], select: { occasion: true } }),
+    db.product.findMany({ where: { status: SHOWN, colour: { not: null } }, distinct: ["colour"], select: { colour: true } }),
+    db.product.findMany({ where: { status: SHOWN, occasion: { not: null } }, distinct: ["occasion"], select: { occasion: true } }),
   ]);
   return {
     colours: colours.map((c) => c.colour!).sort(),
@@ -234,10 +240,20 @@ async function cachedProduct(slug: string) {
   "use cache";
   cacheTag(CATALOG_TAG);
   cacheLife("minutes");
-  return db.product.findFirst({
-    where: { slug, status: "ACTIVE" },
+  const product = await db.product.findFirst({
+    where: { slug, status: SHOWN },
     include: { images: { orderBy: { sortOrder: "asc" } }, category: true },
   });
+  if (!product) return null;
+  // The same design in other colours (Admin → product → Colours)
+  const colourVersions = product.colourGroup
+    ? await db.product.findMany({
+        where: { colourGroup: product.colourGroup, status: SHOWN },
+        orderBy: { createdAt: "asc" },
+        select: { id: true, slug: true, name: true, colour: true, colourHex: true, stock: true, status: true },
+      })
+    : [];
+  return { ...product, colourVersions: colourVersions.length > 1 ? colourVersions : [] };
 }
 
 export async function getRelatedProducts(productId: string, categoryId: string | null, limit = 4) {
@@ -249,7 +265,7 @@ async function cachedRelated(productId: string, categoryId: string | null, limit
   cacheTag(CATALOG_TAG);
   cacheLife("minutes");
   return db.product.findMany({
-    where: { status: "ACTIVE", id: { not: productId }, ...(categoryId ? { categoryId } : {}) },
+    where: { status: SHOWN, id: { not: productId }, ...(categoryId ? { categoryId } : {}) },
     orderBy: { createdAt: "desc" },
     take: limit,
     select: cardSelect,
@@ -287,7 +303,7 @@ async function cachedHomeSections(): Promise<HomeSectionData[]> {
     if (s.source === "CATEGORY") {
       if (!s.category?.visible) continue;
       products = await db.product.findMany({
-        where: { status: "ACTIVE", categoryId: { in: [s.category.id, ...s.category.children.map((c) => c.id)] } },
+        where: { status: SHOWN, categoryId: { in: [s.category.id, ...s.category.children.map((c) => c.id)] } },
         orderBy: { createdAt: "desc" },
         take,
         select: cardSelect,
@@ -296,17 +312,20 @@ async function cachedHomeSections(): Promise<HomeSectionData[]> {
     } else if (s.source === "PRICE") {
       if (s.maxPrice == null) continue;
       products = await db.product.findMany({
-        where: { status: "ACTIVE", price: { lte: s.maxPrice } },
+        where: { status: SHOWN, price: { lte: s.maxPrice } },
         orderBy: { createdAt: "desc" },
         take,
         select: cardSelect,
       });
       viewAll = `/shop?max=${Math.floor(s.maxPrice / 100)}`;
     } else {
-      const found = await db.product.findMany({ where: { status: "ACTIVE", id: { in: s.productIds } }, select: cardSelect });
+      const found = await db.product.findMany({ where: { status: SHOWN, id: { in: s.productIds } }, select: cardSelect });
       const byId = new Map(found.map((p) => [p.id, p]));
       // keep the order chosen in the admin
-      products = s.productIds.map((id) => byId.get(id)).filter((p): p is ProductCardData => Boolean(p)).slice(0, take);
+      products = s.productIds
+        .map((id) => byId.get(id))
+        .filter((p): p is ProductCardData => Boolean(p))
+        .slice(0, take);
     }
     if (products.length) out.push({ id: s.id, subtext: s.eyebrow || s.description, title: s.title, viewAll, products });
   }
@@ -324,7 +343,7 @@ async function cachedCollection(id: string) {
   cacheLife("minutes");
   const s = await db.homeSection.findUnique({ where: { id } });
   if (!s || !s.visible || s.source !== "PRODUCTS") return null;
-  const found = await db.product.findMany({ where: { status: "ACTIVE", id: { in: s.productIds } }, select: cardSelect });
+  const found = await db.product.findMany({ where: { status: SHOWN, id: { in: s.productIds } }, select: cardSelect });
   const byId = new Map(found.map((p) => [p.id, p]));
   const products = s.productIds.map((pid) => byId.get(pid)).filter((p): p is ProductCardData => Boolean(p));
   return { title: s.title, subtext: s.eyebrow || s.description, products };

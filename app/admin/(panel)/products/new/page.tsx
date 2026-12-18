@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { db } from "@/lib/db";
+import { getProductFormData } from "@/lib/product-form-data";
 import { requireAdmin } from "@/lib/session";
 import { PageHeader, TableSkeleton } from "@/components/admin/ui";
 import { ProductForm } from "@/components/admin/ProductForm";
@@ -12,7 +12,9 @@ export default function NewProductPage({ searchParams }: PageProps<"/admin/produ
   return (
     <>
       <PageHeader title="Add product">
-        <Link href="/admin/products" className="hover:underline">← All products</Link>
+        <Link href="/admin/products" className="hover:underline">
+          ← All products
+        </Link>
       </PageHeader>
       <Suspense fallback={<TableSkeleton />}>
         <NewProductForm searchParams={searchParams} />
@@ -24,17 +26,23 @@ export default function NewProductPage({ searchParams }: PageProps<"/admin/produ
 async function NewProductForm({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   await requireAdmin(["OWNER", "MANAGER"]);
   const sp = await searchParams;
-  const categories = await db.category.findMany({ orderBy: [{ sortOrder: "asc" }, { name: "asc" }] });
+  const formData = await getProductFormData();
+  const { categories } = formData;
   const wanted = typeof sp.category === "string" ? sp.category : undefined;
   const preset = categories.find((c) => c.id === wanted);
   return (
     <>
       {preset && (
         <p className="mb-4 rounded-xl bg-tint px-4 py-3 text-sm">
-          Adding to <strong>{preset.parentId ? `${categories.find((c) => c.id === preset.parentId)?.name} → ` : ""}{preset.name}</strong>. You can change the category below.
+          Adding to{" "}
+          <strong>
+            {preset.parentId ? `${categories.find((c) => c.id === preset.parentId)?.name} → ` : ""}
+            {preset.name}
+          </strong>
+          . You can change the category below.
         </p>
       )}
-      <ProductForm categories={categories} defaultCategoryId={preset?.id} action={saveProduct.bind(null, null)} />
+      <ProductForm {...formData} defaultCategoryId={preset?.id} action={saveProduct.bind(null, null)} />
     </>
   );
 }

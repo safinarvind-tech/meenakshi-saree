@@ -1,15 +1,46 @@
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { evaluateCoupon } from "@/lib/coupons";
-import { ADD_ON_KEYS, ADD_ONS, BLOUSE_KEYS, BLOUSE_OPTIONS, shippingFor, unitPrice } from "@/lib/pricing";
+import { priceWithOptions, readOptions, shippingFor } from "@/lib/pricing";
 import type { PaymentMethod } from "@/generated/prisma/client";
 
 export const INDIAN_STATES = [
-  "Andaman and Nicobar Islands", "Andhra Pradesh", "Arunachal Pradesh", "Assam", "Bihar", "Chandigarh", "Chhattisgarh",
-  "Dadra and Nagar Haveli and Daman and Diu", "Delhi", "Goa", "Gujarat", "Haryana", "Himachal Pradesh", "Jammu and Kashmir",
-  "Jharkhand", "Karnataka", "Kerala", "Ladakh", "Lakshadweep", "Madhya Pradesh", "Maharashtra", "Manipur", "Meghalaya",
-  "Mizoram", "Nagaland", "Odisha", "Puducherry", "Punjab", "Rajasthan", "Sikkim", "Tamil Nadu", "Telangana", "Tripura",
-  "Uttar Pradesh", "Uttarakhand", "West Bengal",
+  "Andaman and Nicobar Islands",
+  "Andhra Pradesh",
+  "Arunachal Pradesh",
+  "Assam",
+  "Bihar",
+  "Chandigarh",
+  "Chhattisgarh",
+  "Dadra and Nagar Haveli and Daman and Diu",
+  "Delhi",
+  "Goa",
+  "Gujarat",
+  "Haryana",
+  "Himachal Pradesh",
+  "Jammu and Kashmir",
+  "Jharkhand",
+  "Karnataka",
+  "Kerala",
+  "Ladakh",
+  "Lakshadweep",
+  "Madhya Pradesh",
+  "Maharashtra",
+  "Manipur",
+  "Meghalaya",
+  "Mizoram",
+  "Nagaland",
+  "Odisha",
+  "Puducherry",
+  "Punjab",
+  "Rajasthan",
+  "Sikkim",
+  "Tamil Nadu",
+  "Telangana",
+  "Tripura",
+  "Uttar Pradesh",
+  "Uttarakhand",
+  "West Bengal",
 ] as const;
 
 export const phone = z
@@ -26,7 +57,10 @@ export const checkoutSchema = z.object({
   line2: z.string().trim().max(160).optional(),
   city: z.string().trim().min(2, "Enter your city.").max(60),
   state: z.enum(INDIAN_STATES, { error: "Choose your state." }),
-  pincode: z.string().trim().regex(/^[1-9]\d{5}$/, "Enter a valid 6-digit PIN code."),
+  pincode: z
+    .string()
+    .trim()
+    .regex(/^[1-9]\d{5}$/, "Enter a valid 6-digit PIN code."),
   note: z.string().trim().max(500).optional(),
   payment: z.enum(["COD", "RAZORPAY"]),
   coupon: z.string().trim().toUpperCase().max(30).optional(),
@@ -35,8 +69,8 @@ export type CheckoutInput = z.infer<typeof checkoutSchema>;
 
 export const cartLineSchema = z.object({
   productId: z.string().min(1),
-  blouse: z.enum(BLOUSE_KEYS as [string, ...string[]]),
-  addOns: z.array(z.enum(ADD_ON_KEYS as [string, ...string[]])).max(ADD_ON_KEYS.length),
+  blouse: z.string().max(40).default(""),
+  addOns: z.array(z.string().max(40)).max(10).default([]),
   quantity: z.number().int().min(1).max(10),
 });
 export const cartSchema = z.array(cartLineSchema).min(1, "Your bag is empty.").max(30);
@@ -48,15 +82,16 @@ export class CheckoutError extends Error {}
 export async function priceCart(lines: CartLine[], couponCode?: string) {
   const products = await db.product.findMany({
     where: { id: { in: lines.map((l) => l.productId) }, status: "ACTIVE" },
-    include: { images: { orderBy: { sortOrder: "asc" }, take: 1 } },
+    include: { images: { orderBy: { sortOrder: "asc" }, take: 1 }, category: { select: { name: true, parent: { select: { name: true } } } } },
   });
   const byId = new Map(products.map((p) => [p.id, p]));
   const priced = lines.map((l) => {
     const p = byId.get(l.productId);
     if (!p) throw new CheckoutError("One of the sarees in your bag is no longer available. Please remove it and try again.");
-    const blouse = l.blouse as keyof typeof BLOUSE_OPTIONS;
-    const addOns = l.addOns as (keyof typeof ADD_ONS)[];
-    return { line: l, product: p, blouse, addOns, unit: unitPrice(p.price, blouse, addOns) };
+    const chosen = priceWithOptions(p.price, readOptions(p.options), l.blouse, l.addOns);
+    if (!chosen) throw new CheckoutError(`The options for “${p.name}” have changed. Please remove it from your bag and add it again.`);
+    const category = p.category ? [p.category.parent?.name, p.category.name].filter(Boolean).join(" · ") : null;
+    return { line: l, product: p, category, blouse: chosen.blouse, addOns: chosen.addOns, unit: chosen.price };
   });
   const subtotal = priced.reduce((s, x) => s + x.unit * x.line.quantity, 0);
 
@@ -107,7 +142,8 @@ export async function createOrder(input: CheckoutInput, lines: CartLine[], accou
       const existing = await tx.customer.findUnique({ where: { phone: input.phone }, select: { id: true, passwordHash: true } });
       if (existing) {
         // A guest checkout never changes the details of a registered account
-        if (!existing.passwordHash) await tx.customer.update({ where: { id: existing.id }, data: { name: input.name, ...(input.email ? { email: input.email } : {}) } });
+        if (!existing.passwordHash)
+          await tx.customer.update({ where: { id: existing.id }, data: { name: input.name, ...(input.email ? { email: input.email } : {}) } });
         customerId = existing.id;
       } else {
         customerId = (await tx.customer.create({ data: { phone: input.phone, name: input.name, email: input.email || null } })).id;
@@ -134,15 +170,16 @@ export async function createOrder(input: CheckoutInput, lines: CartLine[], accou
         couponCode: quote.coupon?.code ?? null,
         paymentMethod: input.payment as PaymentMethod,
         items: {
-          create: quote.priced.map(({ product, line, blouse, addOns, unit }) => ({
+          create: quote.priced.map(({ product, category, line, blouse, addOns, unit }) => ({
             productId: product.id,
             name: product.name,
             sku: product.sku,
+            category,
             image: product.images[0]?.url ?? null,
             unitPrice: unit,
             quantity: line.quantity,
-            blouseOption: BLOUSE_OPTIONS[blouse].label,
-            addOns: addOns.map((a) => ADD_ONS[a].label),
+            blouseOption: blouse?.label ?? null,
+            addOns: addOns.map((a) => a.label),
           })),
         },
       },
@@ -184,6 +221,8 @@ export async function markRazorpayPaid(razorpayOrderId: string, paymentId: strin
     where: { id: order.id },
     data: {
       paymentStatus: "PAID",
+      paymentMode: "Online (Razorpay)",
+      paymentReceivedAt: new Date(),
       razorpayPaymentId: paymentId,
       status: paidAfterCancel ? "CANCELLED" : "CONFIRMED",
       adminNote: paidAfterCancel

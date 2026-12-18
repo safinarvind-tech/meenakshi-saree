@@ -6,7 +6,7 @@ import { Minus, Plus, Trash2 } from "lucide-react";
 import { cartSubtotal, useCart } from "@/lib/cart-store";
 import { useMounted } from "@/lib/use-mounted";
 import { formatINR } from "@/lib/format";
-import { ADD_ONS, BLOUSE_OPTIONS, FREE_SHIPPING_ABOVE, shippingFor } from "@/lib/pricing";
+import { FREE_SHIPPING_ABOVE, shippingFor } from "@/lib/pricing";
 
 export function CartView() {
   const mounted = useMounted();
@@ -43,23 +43,37 @@ export function CartView() {
                 <Link href={`/product/${item.slug}`} className="font-serif text-lg leading-snug hover:underline sm:text-xl">
                   {item.name}
                 </Link>
-                <button type="button" onClick={() => remove(item.key)} className="-mt-2 -mr-2 grid size-11 shrink-0 place-items-center text-muted hover:text-danger" aria-label={`Remove ${item.name}`}>
+                <button
+                  type="button"
+                  onClick={() => remove(item.key)}
+                  className="-mt-2 -mr-2 grid size-11 shrink-0 place-items-center text-muted hover:text-danger"
+                  aria-label={`Remove ${item.name}`}
+                >
                   <Trash2 className="size-5" strokeWidth={1.5} />
                 </button>
               </div>
-              <p className="mt-1 text-sm text-muted">
-                {BLOUSE_OPTIONS[item.blouse].label}
-                {item.addOns.map((a) => ` · ${ADD_ONS[a].label}`).join("")}
-              </p>
+              {item.optionText && <p className="mt-1 text-sm text-muted">{item.optionText}</p>}
               <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-3">
                 <div className="flex items-center rounded-full border border-line">
-                  <button type="button" className="grid size-11 place-items-center" onClick={() => setQuantity(item.key, item.quantity - 1)} aria-label="Decrease quantity" disabled={item.quantity <= 1}>
+                  <button
+                    type="button"
+                    className="grid size-11 place-items-center"
+                    onClick={() => setQuantity(item.key, item.quantity - 1)}
+                    aria-label="Decrease quantity"
+                    disabled={item.quantity <= 1}
+                  >
                     <Minus className="size-4" />
                   </button>
                   <span className="w-8 text-center" aria-live="polite">
                     {item.quantity}
                   </span>
-                  <button type="button" className="grid size-11 place-items-center disabled:opacity-30" onClick={() => setQuantity(item.key, item.quantity + 1)} aria-label="Increase quantity" disabled={item.quantity >= item.maxQuantity}>
+                  <button
+                    type="button"
+                    className="grid size-11 place-items-center disabled:opacity-30"
+                    onClick={() => setQuantity(item.key, item.quantity + 1)}
+                    aria-label="Increase quantity"
+                    disabled={item.quantity >= item.maxQuantity}
+                  >
                     <Plus className="size-4" />
                   </button>
                 </div>

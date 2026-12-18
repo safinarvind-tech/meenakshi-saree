@@ -10,7 +10,7 @@ let nextKey = 1;
 const withKeys = (rows: DetailRow[]): Row[] => rows.map((r) => ({ ...r, key: nextKey++ }));
 
 /** Lets the owner name each detail (Fabric, Zari, Pallu…) and fill it in. Sent as detailLabel / detailValue pairs. */
-export function DetailsEditor({ initial, error }: { initial: DetailRow[]; error?: string }) {
+export function DetailsEditor({ initial, error, noun = "product" }: { initial: DetailRow[]; error?: string; noun?: string }) {
   const [rows, setRows] = useState<Row[]>(() => withKeys(initial));
 
   const update = (key: number, change: Partial<DetailRow>) => setRows((rs) => rs.map((r) => (r.key === key ? { ...r, ...change } : r)));
@@ -25,7 +25,8 @@ export function DetailsEditor({ initial, error }: { initial: DetailRow[]; error?
   return (
     <div className="sm:col-span-2">
       <p className="mb-3 text-sm text-muted">
-        These rows appear on the saree page. Change any name (for example &quot;Zari&quot; to &quot;Zari type&quot;), remove rows you don&apos;t need, or add your own. Rows left empty are not shown.
+        These rows appear on the {noun} page. Change any name (for example &quot;Zari&quot; to &quot;Zari type&quot;), remove rows you don&apos;t need, or add
+        your own. Rows left empty are not shown.
       </p>
 
       <datalist id="detail-labels">
@@ -82,7 +83,11 @@ export function DetailsEditor({ initial, error }: { initial: DetailRow[]; error?
           <Plus className="size-4" /> Add a detail
         </button>
       )}
-      {error && <p className="mt-2 text-sm text-danger" role="alert">{error}</p>}
+      {error && (
+        <p className="mt-2 text-sm text-danger" role="alert">
+          {error}
+        </p>
+      )}
     </div>
   );
 }
