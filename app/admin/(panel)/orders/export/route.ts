@@ -4,6 +4,7 @@ import { resolveRange } from "@/lib/date-range";
 import { findOrders } from "@/lib/order-list";
 import { formatDate, orderNumber } from "@/lib/format";
 import { buildXlsx } from "@/lib/xlsx";
+import { paymentMethodLabel } from "@/lib/payment-modes";
 
 /** The orders table, as shown in Admin → Orders for the chosen period, as an Excel file. */
 export async function GET(req: NextRequest) {
@@ -36,7 +37,7 @@ export async function GET(req: NextRequest) {
     o.phone,
     o._count.items,
     o.total / 100,
-    o.paymentMethod === "COD" ? "Cash on delivery" : "Online",
+    paymentMethodLabel(o.paymentMethod),
     o.paymentStatus === "PAID" ? "Received" : "Not received",
     o.paymentMode ?? "",
     o.paymentReceivedAt ? formatDate(o.paymentReceivedAt) : "",

@@ -1,9 +1,9 @@
 import { db } from "@/lib/db";
 import type { ColourPick, SectionToggle } from "@/components/admin/ProductExtras";
 
-/** What the admin product form needs besides the product: categories, colour-link choices and homepage sections. */
+/** What the admin product form needs besides the product: categories, colour-link choices, homepage sections and sizes. */
 export async function getProductFormData(product?: { id: string; colourGroup: string | null }) {
-  const [categories, others, sections] = await Promise.all([
+  const [categories, others, sections, sizes] = await Promise.all([
     db.category.findMany({ orderBy: [{ sortOrder: "asc" }, { name: "asc" }] }),
     db.product.findMany({
       where: { status: { not: "ARCHIVED" }, ...(product ? { id: { not: product.id } } : {}) },
@@ -24,6 +24,9 @@ export async function getProductFormData(product?: { id: string; colourGroup: st
       orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
       select: { id: true, title: true, visible: true, productIds: true },
     }),
+    product
+      ? db.productSize.findMany({ where: { productId: product.id }, orderBy: { sortOrder: "asc" }, select: { label: true, stock: true, image: true } })
+      : Promise.resolve([]),
   ]);
   const colourProducts: ColourPick[] = others.map((p) => ({
     id: p.id,
@@ -40,5 +43,5 @@ export async function getProductFormData(product?: { id: string; colourGroup: st
     visible: s.visible,
     on: product ? s.productIds.includes(product.id) : false,
   }));
-  return { categories, colourProducts, colourLinked, sections: sectionToggles };
+  return { categories, colourProducts, colourLinked, sections: sectionToggles, sizes };
 }

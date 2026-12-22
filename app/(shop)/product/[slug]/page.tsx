@@ -42,6 +42,13 @@ async function ProductContent({ params }: { params: Promise<{ slug: string }> })
   const [product, seo] = await Promise.all([getProductBySlug(slug), getCommonSeo()]);
   if (!product) notFound();
   const soldOut = product.status === "SOLD_OUT" || product.stock <= 0;
+  // Size photos join the gallery, so choosing a size can show its photo
+  const photos = [
+    ...product.images,
+    ...product.sizes
+      .filter((z) => z.image && !product.images.some((i) => i.url === z.image))
+      .map((z) => ({ id: `size-${z.label}`, url: z.image!, alt: `${product.name}, size ${z.label}` })),
+  ];
 
   const details = [
     ...readDetails(product.details).map((r): [string, string] => [r.label, r.value]),
@@ -57,7 +64,7 @@ async function ProductContent({ params }: { params: Promise<{ slug: string }> })
     name: product.name,
     description: product.description,
     sku: product.sku,
-    image: product.images.map((i) => i.url),
+    image: photos.map((i) => i.url),
     brand: { "@type": "Brand", name: "Sri Meenakshi Silk House" },
     offers: {
       "@type": "Offer",
@@ -86,7 +93,7 @@ async function ProductContent({ params }: { params: Promise<{ slug: string }> })
       </nav>
 
       <div className="grid gap-6 sm:gap-10 lg:grid-cols-[1.1fr_1fr] lg:gap-16">
-        <Gallery images={product.images} name={product.name} />
+        <Gallery images={photos} name={product.name} />
 
         <div>
           {product.badge && <span className="rounded-full bg-plum px-3 py-1.5 text-xs text-white">{product.badge}</span>}
@@ -142,6 +149,7 @@ async function ProductContent({ params }: { params: Promise<{ slug: string }> })
                 stock: soldOut ? 0 : product.stock,
                 image: product.images[0]?.url ?? null,
                 options: readOptions(product.options),
+                sizes: product.sizes.map((z) => ({ ...z, stock: soldOut ? 0 : z.stock })),
               }}
             />
           </div>

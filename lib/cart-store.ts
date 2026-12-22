@@ -5,15 +5,16 @@ import { persist } from "zustand/middleware";
 import { USUAL_SAREE_OPTIONS } from "@/lib/pricing";
 
 export type CartItem = {
-  key: string; // productId + options, so the same saree with different options is a separate line
+  key: string; // productId + size + options, so the same product in another size or with other options is a separate line
   productId: string;
   slug: string;
   name: string;
   image: string | null;
   unitPrice: number; // paise, display only; the server recalculates at checkout
+  size: string; // "XL", or "" when the product has no sizes
   blouse: string; // option id, "" when the product has no blouse choice
   addOns: string[]; // option ids
-  /** The chosen options in words, e.g. "Stitched to my measurements · Gift wrap" */
+  /** The chosen size and options in words, e.g. "Size XL · Gift wrap" */
   optionText: string;
   quantity: number;
   maxQuantity: number;
@@ -27,7 +28,7 @@ type CartState = {
   clear: () => void;
 };
 
-export const itemKey = (productId: string, blouse: string, addOns: string[]) => [productId, blouse, ...[...addOns].sort()].join(":");
+export const itemKey = (productId: string, size: string, blouse: string, addOns: string[]) => [productId, size, blouse, ...[...addOns].sort()].join(":");
 
 export const useCart = create<CartState>()(
   persist(
@@ -35,7 +36,7 @@ export const useCart = create<CartState>()(
       items: [],
       add: (item) =>
         set((state) => {
-          const key = itemKey(item.productId, item.blouse, item.addOns);
+          const key = itemKey(item.productId, item.size, item.blouse, item.addOns);
           const existing = state.items.find((i) => i.key === key);
           if (existing) {
             return {
@@ -53,7 +54,7 @@ export const useCart = create<CartState>()(
     }),
     {
       name: "sm-cart",
-      version: 2,
+      version: 3,
       // Version 1 bags used fixed option names; spell them out so the bag still reads correctly.
       migrate: (persisted, version) => {
         const state = persisted as { items?: Partial<CartItem>[] };
@@ -65,6 +66,8 @@ export const useCart = create<CartState>()(
             optionText: [label(i.blouse), ...(i.addOns ?? []).map(label)].filter(Boolean).join(" · "),
           }));
         }
+        // Version 3 added sizes; older bags have none
+        if (version < 3 && Array.isArray(state?.items)) state.items = state.items.map((i) => ({ ...i, size: i.size ?? "" }));
         return state as CartState;
       },
     },

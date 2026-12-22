@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 type Img = { id: string; url: string; alt: string };
 
@@ -21,6 +21,18 @@ export function Gallery({ images, name }: { images: Img[]; name: string }) {
     setActive(i);
     scroller.current?.scrollTo({ left: i * scroller.current.clientWidth, behavior: "smooth" });
   };
+
+  // Choosing a size that has its own photo shows that photo (sent by AddToBag)
+  useEffect(() => {
+    const show = (e: Event) => {
+      const i = images.findIndex((img) => img.url === (e as CustomEvent<string>).detail);
+      if (i === -1) return;
+      setActive(i);
+      scroller.current?.scrollTo({ left: i * scroller.current.clientWidth, behavior: "smooth" });
+    };
+    window.addEventListener("sm:show-photo", show);
+    return () => window.removeEventListener("sm:show-photo", show);
+  }, [images]);
 
   return (
     <div className="h-fit">

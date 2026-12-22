@@ -132,6 +132,8 @@ model Product {
   /// Products sharing this value are the same design in different colours; the shop shows them as colour swatches.
   colourGroup    String?
   images         ProductImage[]
+  /// Sizes (S, M, L…) with their own stock and photo. When there are sizes, stock = the sum of the size stocks.
+  sizes          ProductSize[]
   orderItems     OrderItem[]
   wishlistedBy   WishlistItem[]
   createdAt      DateTime       @default(now())
@@ -179,6 +181,7 @@ enum OrderStatus {
 enum PaymentMethod {
   COD
   RAZORPAY
+  WHATSAPP // order sent on WhatsApp, paid by UPI / bank transfer and marked received by the admin
 }
 
 enum PaymentStatus {
@@ -230,6 +233,19 @@ model Order {
   @@index([phone])
 }
 
+/// One size of a product (S, M, L, XL…), with its own stock and an optional photo.
+model ProductSize {
+  id        String  @id @default(cuid())
+  productId String
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  label     String
+  stock     Int     @default(0)
+  image     String?
+  sortOrder Int     @default(0)
+
+  @@unique([productId, label])
+}
+
 model OrderItem {
   id           String   @id @default(cuid())
   orderId      String
@@ -243,6 +259,8 @@ model OrderItem {
   quantity     Int
   /// Product type at the time of the order, e.g. "Sarees · Soft Silk"
   category     String?
+  /// Size chosen, e.g. "XL" (empty for products without sizes)
+  size         String?
   blouseOption String?  // Unstitched / Stitched / Designer
   addOns       String[] // e.g. Fall & pico, Gift wrap
 
@@ -363,6 +381,8 @@ model StoreSettings {
   address      String   @default("")
   phone        String   @default("")
   whatsapp     String   @default("")
+  upiId        String   @default("")
+  codEnabled   Boolean  @default(true)
   instagramUrl String   @default("")
   facebookUrl  String   @default("")
   youtubeUrl   String   @default("")

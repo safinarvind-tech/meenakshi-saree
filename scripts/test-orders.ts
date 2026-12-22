@@ -27,7 +27,7 @@ async function main() {
     data: { sku: `TEST-${Date.now()}`, slug: `test-${Date.now()}`, name: "Test Saree", price: 10000_00, stock: 1, status: "ACTIVE" },
   });
   const coupon = await db.coupon.create({ data: { code: `T${Date.now()}`, type: "PERCENT", value: 10, minOrder: 5000_00, maxUses: 1 } });
-  const line = { productId: product.id, blouse: "STITCHED", addOns: ["FALL_PICO"], quantity: 1 };
+  const line = { productId: product.id, size: "", blouse: "STITCHED", addOns: ["FALL_PICO"], quantity: 1 };
   const orderIds: string[] = [];
   try {
     // 1. Pricing: ₹10,000 + ₹1,200 stitched blouse + ₹250 fall & pico, 10% coupon, free shipping above ₹5,000

@@ -14,6 +14,10 @@ export type StoreInfo = {
   instagramUrl: string;
   facebookUrl: string;
   youtubeUrl: string;
+  /** UPI ID for the "Pay by UPI app" button on WhatsApp orders; empty hides it. */
+  upiId: string;
+  /** Whether Cash on Delivery is offered at checkout. */
+  codEnabled: boolean;
 };
 
 /** Used before the admin has saved anything, and if the database can't be reached. */
@@ -24,6 +28,8 @@ export const STORE_DEFAULTS: StoreInfo = {
   instagramUrl: "https://www.instagram.com/srimeenakshisilkhouse/",
   facebookUrl: "",
   youtubeUrl: "",
+  upiId: "",
+  codEnabled: true,
 };
 
 export async function getStoreInfo(): Promise<StoreInfo> {
@@ -40,7 +46,7 @@ async function cachedStoreInfo(): Promise<StoreInfo> {
   cacheLife("hours");
   const row = await db.storeSettings.findUnique({ where: { id: "store" } });
   if (!row) return STORE_DEFAULTS;
-  const { address, phone, whatsapp, instagramUrl, facebookUrl, youtubeUrl } = row;
+  const { address, phone, whatsapp, instagramUrl, facebookUrl, youtubeUrl, upiId, codEnabled } = row;
   return {
     address: address || STORE_DEFAULTS.address,
     phone: phone || STORE_DEFAULTS.phone,
@@ -48,6 +54,8 @@ async function cachedStoreInfo(): Promise<StoreInfo> {
     instagramUrl,
     facebookUrl,
     youtubeUrl,
+    upiId,
+    codEnabled,
   };
 }
 
@@ -60,6 +68,9 @@ const intl = (n: string) => {
 export const telHref = (phone: string) => `tel:+${intl(phone)}`;
 export const whatsappHref = (number: string, text?: string) =>
   `https://wa.me/${intl(number)}${text ? `?text=${encodeURIComponent(text)}` : ""}`;
+/** Opens GPay / PhonePe / Paytm on a phone with the amount (rupees) and order number filled in. */
+export const upiHref = (upiId: string, amountRupees: number, note: string) =>
+  `upi://pay?${new URLSearchParams({ pa: upiId, pn: "Sri Meenakshi Silk House", am: amountRupees.toFixed(2), cu: "INR", tn: note }).toString()}`;
 export const mapsHref = (address: string) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`Sri Meenakshi Silk House, ${address}`)}`;
 /** 9500108280 → 95001 08280 */
 export const prettyPhone = (phone: string) => {

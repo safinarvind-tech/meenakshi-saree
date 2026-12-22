@@ -9,6 +9,7 @@ import { Card, PageHeader, TableSkeleton } from "@/components/admin/ui";
 import { OrderBill } from "@/components/admin/OrderBill";
 import { DeliveryMark, PaymentMark } from "@/components/admin/OrderMarks";
 import { markDelivery, markPayment } from "../actions";
+import { paymentMethodLabel } from "@/lib/payment-modes";
 
 export const metadata = { title: "Order" };
 
@@ -103,7 +104,7 @@ async function OrderDetail({ params }: { params: Promise<{ id: string }> }) {
             <dl className="space-y-3 text-sm">
               <div>
                 <dt className="text-muted">Chosen at checkout</dt>
-                <dd>{order.paymentMethod === "COD" ? "Cash on delivery" : "Online payment (Razorpay)"}</dd>
+                <dd>{paymentMethodLabel(order.paymentMethod)}</dd>
               </div>
               <div>
                 <dt className="mb-1 text-muted">Payment</dt>

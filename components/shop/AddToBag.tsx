@@ -6,16 +6,26 @@ import { Check, ShoppingBag } from "lucide-react";
 import { useCart } from "@/lib/cart-store";
 import { needsMeasurements, optionText, priceWithOptions, type ProductOptions } from "@/lib/pricing";
 import { formatINR } from "@/lib/format";
+import type { SizeOption } from "@/lib/sizes";
+
+/** Tells the photo gallery to show this photo (a size's own photo). */
+export const SHOW_PHOTO_EVENT = "sm:show-photo";
 
 type Props = {
   /** options: the blouse choices and add-ons set on this product in the admin (either list may be empty). */
-  product: { id: string; slug: string; name: string; price: number; stock: number; image: string | null; options: ProductOptions };
+  product: { id: string; slug: string; name: string; price: number; stock: number; image: string | null; options: ProductOptions; sizes: SizeOption[] };
 };
 
 export function AddToBag({ product }: Props) {
   const add = useCart((s) => s.add);
-  const { options } = product;
+  const { options, sizes } = product;
   const [blouse, setBlouse] = useState(options.blouse[0]?.id ?? "");
+  // A product with just one size (in stock) has it chosen already; otherwise the customer picks one
+  const [size, setSize] = useState(sizes.length === 1 && sizes[0].stock > 0 ? sizes[0].label : "");
+  const [sizeError, setSizeError] = useState(false);
+  const sizeBox = useRef<HTMLFieldSetElement>(null);
+  const chosenSize = sizes.find((z) => z.label === size);
+  const available = chosenSize ? chosenSize.stock : product.stock;
   const [addOns, setAddOns] = useState<string[]>([]);
   const [added, setAdded] = useState(false);
   const soldOut = product.stock <= 0;
@@ -49,24 +59,72 @@ export function AddToBag({ product }: Props) {
     setAddOns((cur) => (cur.includes(a) ? cur.filter((x) => x !== a) : [...cur, a]));
   }
 
+  function pickSize(z: SizeOption) {
+    setSize(z.label);
+    setSizeError(false);
+    setAdded(false);
+    if (z.image) window.dispatchEvent(new CustomEvent(SHOW_PHOTO_EVENT, { detail: z.image }));
+  }
+
   function handleAdd() {
+    if (sizes.length > 0 && !chosenSize) {
+      setSizeError(true);
+      sizeBox.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+      return;
+    }
     add({
       productId: product.id,
       slug: product.slug,
       name: product.name,
-      image: product.image,
+      image: chosenSize?.image ?? product.image,
       unitPrice: price,
+      size: chosenSize?.label ?? "",
       blouse,
       addOns,
-      optionText: chosen ? optionText(chosen.blouse, chosen.addOns) : "",
+      optionText: [chosenSize ? `Size ${chosenSize.label}` : "", chosen ? optionText(chosen.blouse, chosen.addOns) : ""].filter(Boolean).join(" · "),
       quantity: 1,
-      maxQuantity: product.stock,
+      maxQuantity: available,
     });
     setAdded(true);
   }
 
   return (
     <div className="space-y-6">
+      {sizes.length > 0 && (
+        <fieldset ref={sizeBox}>
+          <legend className="mb-3 font-serif text-lg text-plum">
+            Size{size ? <span className="font-sans text-base text-ink">: {size}</span> : null}
+          </legend>
+          <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Size">
+            {sizes.map((z) => {
+              const out = z.stock <= 0;
+              const on = size === z.label;
+              return (
+                <button
+                  key={z.label}
+                  type="button"
+                  role="radio"
+                  aria-checked={on}
+                  disabled={out}
+                  onClick={() => pickSize(z)}
+                  title={out ? `${z.label}: sold out` : z.label}
+                  className={`min-h-11 min-w-14 cursor-pointer rounded-xl border px-4 text-base transition ${
+                    on ? "border-plum bg-plum text-white" : "border-line bg-white hover:border-plum"
+                  } disabled:cursor-not-allowed disabled:text-muted disabled:line-through disabled:opacity-50`}
+                >
+                  {z.label}
+                </button>
+              );
+            })}
+          </div>
+          {sizeError && (
+            <p className="mt-2 text-sm text-danger" role="alert">
+              Please choose a size.
+            </p>
+          )}
+        </fieldset>
+      )}
+
       {options.blouse.length > 0 && (
         <fieldset>
           <legend className="mb-3 font-serif text-lg text-plum">Blouse</legend>
@@ -132,7 +190,11 @@ export function AddToBag({ product }: Props) {
           </Link>
         )}
       </div>
-      {!soldOut && product.stock <= 2 && <p className="text-sm text-danger">Only {product.stock} left. Many of our sarees are one of a kind.</p>}
+      {!soldOut && (sizes.length === 0 || chosenSize) && available > 0 && available <= 2 && (
+        <p className="text-sm text-danger">
+          Only {available} left{chosenSize ? ` in size ${chosenSize.label}` : ""}.{sizes.length === 0 ? " Many of our sarees are one of a kind." : ""}
+        </p>
+      )}
 
       {!soldOut && (
         <div

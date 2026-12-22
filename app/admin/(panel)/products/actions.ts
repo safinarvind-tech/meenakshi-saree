@@ -9,6 +9,7 @@ import { db } from "@/lib/db";
 import { requireAdmin } from "@/lib/session";
 import { rupeesToPaise, slugify } from "@/lib/format";
 import { deleteMedia, saveProductImage } from "@/lib/storage";
+import { MAX_SIZES } from "@/lib/sizes";
 import { Prisma } from "@/generated/prisma/client";
 import { detailsToText, MAX_DETAIL_ROWS, type DetailRow } from "@/lib/product-details";
 import { MAX_OPTIONS, type ProductOptions } from "@/lib/pricing";
@@ -137,6 +138,83 @@ async function uploadImages(productId: string, files: File[], startOrder: number
   }
 }
 
+const sizesSchema = z
+  .array(
+    z.object({
+      key: z.string().regex(/^[\w-]{1,40}$/),
+      label: z.string().trim().min(1, "Every size needs a name.").max(20, "Keep size names under 20 characters."),
+      stock: z.number().int().min(0, "Size stock can't be negative.").max(100000),
+      image: z.string().max(500),
+    }),
+  )
+  .max(MAX_SIZES, `Up to ${MAX_SIZES} sizes.`);
+type SizeRow = z.infer<typeof sizesSchema>[number];
+
+/** Sizes sent by the form; null when the sizes step was not shown (then the saved sizes are kept). */
+function parseSizes(formData: FormData): { sizes: SizeRow[] | null; error?: string } {
+  if (!formData.has("sizesShown")) return { sizes: null };
+  let raw: unknown;
+  try {
+    raw = JSON.parse(String(formData.get("sizes") ?? "[]"));
+  } catch {
+    return { sizes: null, error: "The sizes could not be read. Please try again." };
+  }
+  const parsed = sizesSchema.safeParse(raw);
+  if (!parsed.success) return { sizes: null, error: parsed.error.issues[0].message };
+  const seen = new Set<string>();
+  for (const z of parsed.data) {
+    const k = z.label.toLowerCase();
+    if (seen.has(k)) return { sizes: null, error: `Size ${z.label} is added twice.` };
+    seen.add(k);
+  }
+  return { sizes: parsed.data };
+}
+
+/**
+ * Saves the sizes of a product: new photos are uploaded, removed sizes and replaced photos are deleted,
+ * and the product's stock becomes the total of the size stocks.
+ */
+async function saveSizes(productId: string, rows: SizeRow[], formData: FormData) {
+  const old = await db.productSize.findMany({ where: { productId } });
+  const oldImages = new Set(old.map((z) => z.image).filter(Boolean));
+  const uploaded: string[] = [];
+  const final: { label: string; stock: number; image: string | null; sortOrder: number }[] = [];
+  try {
+    for (const [i, r] of rows.entries()) {
+      const file = formData.get(`sizeImage:${r.key}`);
+      let image: string | null = null;
+      if (file instanceof File && file.size > 0) {
+        image = await saveProductImage(file);
+        uploaded.push(image);
+      } else if (r.image && oldImages.has(r.image)) {
+        image = r.image; // only a photo this product already had, never a link typed into the form
+      }
+      final.push({ label: r.label, stock: r.stock, image, sortOrder: i });
+    }
+    await db.$transaction(async (tx) => {
+      await tx.productSize.deleteMany({ where: { productId, label: { notIn: final.map((f) => f.label) } } });
+      for (const f of final) {
+        await tx.productSize.upsert({
+          where: { productId_label: { productId, label: f.label } },
+          create: { productId, ...f },
+          update: { stock: f.stock, image: f.image, sortOrder: f.sortOrder },
+        });
+      }
+      if (final.length > 0) await tx.product.update({ where: { id: productId }, data: { stock: final.reduce((n, f) => n + f.stock, 0) } });
+    });
+  } catch (e) {
+    await Promise.all(uploaded.map((u) => deleteMedia(u).catch(() => undefined)));
+    throw e;
+  }
+  // Photos no longer used by any size; a photo that past orders show is kept for the order history
+  const kept = new Set(final.map((f) => f.image));
+  const unused = [...oldImages].filter((u): u is string => Boolean(u) && !kept.has(u));
+  const inOrders = new Set(
+    (await db.orderItem.findMany({ where: { image: { in: unused } }, select: { image: true }, distinct: ["image"] })).map((i) => i.image),
+  );
+  await Promise.all(unused.filter((u) => !inOrders.has(u)).map((u) => deleteMedia(u).catch(() => undefined)));
+}
+
 /** Groups left with a single product are no longer colour groups. */
 async function dropLonelyGroups(tx: Prisma.TransactionClient, groups: (string | null)[]) {
   for (const g of new Set(groups.filter((x): x is string => Boolean(x)))) {
@@ -223,6 +301,8 @@ export async function saveProduct(productId: string | null, _prev: ProductFormSt
   };
   const files = (formData.getAll("images") as File[]).filter((f) => f && f.size > 0);
   if (files.length > 15) return { error: "Please add up to 15 photos at a time." };
+  const sized = parseSizes(formData);
+  if (sized.error) return { error: sized.error };
 
   let id = productId;
   try {
@@ -243,6 +323,7 @@ export async function saveProduct(productId: string | null, _prev: ProductFormSt
       id = created.id;
       await uploadImages(id, files, 0);
     }
+    if (sized.sizes) await saveSizes(id, sized.sizes, formData);
   } catch (e) {
     if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") {
       const target = String(e.meta?.target ?? "");
@@ -296,9 +377,15 @@ async function removeProducts(ids: string[]) {
 
   const keep = products.filter((p) => p._count.orderItems > 0).map((p) => p.id);
   const remove = products.filter((p) => p._count.orderItems === 0).map((p) => p.id);
-  if (keep.length) await db.product.updateMany({ where: { id: { in: keep } }, data: { status: "ARCHIVED", stock: 0, colourGroup: null, featured: false } });
+  if (keep.length) {
+    await db.product.updateMany({ where: { id: { in: keep } }, data: { status: "ARCHIVED", stock: 0, colourGroup: null, featured: false } });
+    await db.productSize.updateMany({ where: { productId: { in: keep } }, data: { stock: 0 } });
+  }
   if (remove.length) {
-    const images = await db.productImage.findMany({ where: { productId: { in: remove } }, select: { url: true } });
+    const images = [
+      ...(await db.productImage.findMany({ where: { productId: { in: remove } }, select: { url: true } })),
+      ...(await db.productSize.findMany({ where: { productId: { in: remove }, image: { not: null } }, select: { image: true } })).map((z) => ({ url: z.image! })),
+    ];
     await db.product.deleteMany({ where: { id: { in: remove } } });
     await Promise.all(images.map((i) => deleteMedia(i.url).catch(() => undefined)));
   }
@@ -351,7 +438,30 @@ export async function setStock(productId: string, _prev: StockState, formData: F
   await requireAdmin(["OWNER", "MANAGER"]);
   const n = z.coerce.number().int().min(0).max(100000).safeParse(formData.get("stock"));
   if (!n.success) return { error: "Enter 0 or more." };
+  // Products with sizes keep their stock per size (see setSizeStock)
+  if (await db.productSize.count({ where: { productId } })) return { error: "This product has sizes. Change the stock of each size." };
   await db.product.updateMany({ where: { id: productId, status: { not: "ARCHIVED" } }, data: { stock: n.data } });
+  refreshCatalog();
+  revalidatePath("/admin/stock");
+  revalidatePath("/admin/products");
+  revalidatePath("/admin");
+  return { ok: true };
+}
+
+/** Sets the stock of one size; the product's stock becomes the total of its sizes. */
+export async function setSizeStock(sizeId: string, _prev: StockState, formData: FormData): Promise<StockState> {
+  await requireAdmin(["OWNER", "MANAGER"]);
+  const n = z.coerce.number().int().min(0).max(100000).safeParse(formData.get("stock"));
+  if (!n.success) return { error: "Enter 0 or more." };
+  const done = await db.$transaction(async (tx) => {
+    const size = await tx.productSize.findUnique({ where: { id: sizeId }, select: { productId: true, product: { select: { status: true } } } });
+    if (!size || size.product.status === "ARCHIVED") return false;
+    await tx.productSize.update({ where: { id: sizeId }, data: { stock: n.data } });
+    const total = await tx.productSize.aggregate({ where: { productId: size.productId }, _sum: { stock: true } });
+    await tx.product.update({ where: { id: size.productId }, data: { stock: total._sum.stock ?? 0 } });
+    return true;
+  });
+  if (!done) return { error: "This size no longer exists." };
   refreshCatalog();
   revalidatePath("/admin/stock");
   revalidatePath("/admin/products");

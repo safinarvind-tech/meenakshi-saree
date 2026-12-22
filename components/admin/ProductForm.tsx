@@ -10,6 +10,8 @@ import { readOptions } from "@/lib/pricing";
 import { DetailsEditor } from "./DetailsEditor";
 import { OptionsEditor } from "./OptionsEditor";
 import { ColourLinks, HomeSectionToggles, type ColourPick, type SectionToggle } from "./ProductExtras";
+import { SizesEditor } from "./SizesEditor";
+import type { SizeOption } from "@/lib/sizes";
 
 const MAX_PHOTOS = 15;
 
@@ -24,11 +26,13 @@ type Props = {
   colourLinked: string[];
   /** Hand-picked homepage sections, with whether this product is in each. */
   sections: SectionToggle[];
+  /** Sizes saved on this product (empty for a new product or one without sizes). */
+  sizes: SizeOption[];
 };
 
 const rupees = (paise?: number | null) => (paise == null ? "" : String(paise / 100));
 
-export function ProductForm({ product, categories, defaultCategoryId, action, colourProducts, colourLinked, sections }: Props) {
+export function ProductForm({ product, categories, defaultCategoryId, action, colourProducts, colourLinked, sections, sizes }: Props) {
   const [state, formAction, pending] = useActionState(action, {});
   const [previews, setPreviews] = useState<string[]>([]);
   const [preparing, setPreparing] = useState(false);
@@ -46,6 +50,8 @@ export function ProductForm({ product, categories, defaultCategoryId, action, co
   const type = productType(main?.slug);
 
   const [swatch, setSwatch] = useState(product?.colourHex ?? "");
+  // With sizes, the stock is the total of the size stocks
+  const [sizeTotal, setSizeTotal] = useState<number | null>(sizes.length ? sizes.reduce((n, z) => n + z.stock, 0) : null);
 
   // After a successful save, clear the chosen files so they aren't uploaded twice.
   useEffect(() => {
@@ -242,13 +248,21 @@ export function ProductForm({ product, categories, defaultCategoryId, action, co
           </Section>
         )}
 
-        {/* 6. Colours */}
-        <Section title="Other colours of this design (optional)" step={mainId ? 6 : 4}>
+        {/* 6. Sizes */}
+        {mainId && (
+          <Section title="Sizes (optional)" step={6}>
+            {/* Starts afresh whenever the saved sizes change, e.g. after saving, so photos are not sent twice */}
+            <SizesEditor key={JSON.stringify(sizes)} initial={sizes} onTotal={setSizeTotal} />
+          </Section>
+        )}
+
+        {/* 7. Colours */}
+        <Section title="Other colours of this design (optional)" step={mainId ? 7 : 4}>
           <ColourLinks products={colourProducts} initial={colourLinked} />
         </Section>
 
-        {/* 7. Homepage */}
-        <Section title="Show on the homepage" step={mainId ? 7 : 5}>
+        {/* 8. Homepage */}
+        <Section title="Show on the homepage" step={mainId ? 8 : 5}>
           <HomeSectionToggles sections={sections} />
         </Section>
 
@@ -280,9 +294,19 @@ export function ProductForm({ product, categories, defaultCategoryId, action, co
             <F label="Original price (₹, optional)" name="compareAtPrice" error={err("compareAtPrice")}>
               <input id="compareAtPrice" name="compareAtPrice" inputMode="decimal" defaultValue={rupees(product?.compareAtPrice)} className="field" />
             </F>
-            <F label="Stock" name="stock" error={err("stock")}>
-              <input id="stock" name="stock" type="number" min={0} defaultValue={product?.stock ?? 1} className="field" />
-            </F>
+            {sizeTotal != null && mainId ? (
+              <div>
+                <p className="label">Stock</p>
+                <input type="hidden" name="stock" value={sizeTotal} />
+                <p className="rounded-2xl border border-line bg-mist px-4 py-3">
+                  <b>{sizeTotal}</b> <span className="text-sm text-muted">pieces, the total of the sizes</span>
+                </p>
+              </div>
+            ) : (
+              <F label="Stock" name="stock" error={err("stock")}>
+                <input id="stock" name="stock" type="number" min={0} defaultValue={product?.stock ?? 1} className="field" />
+              </F>
+            )}
             <BadgePicker initial={product?.badge ?? ""} />
             <label className="flex items-center gap-2.5 text-base">
               <input type="checkbox" name="featured" defaultChecked={product?.featured} className="size-4 accent-plum" /> Featured

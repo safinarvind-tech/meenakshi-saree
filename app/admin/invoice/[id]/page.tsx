@@ -9,6 +9,7 @@ import { formatDate, orderNumber } from "@/lib/format";
 import { Logo } from "@/components/Logo";
 import { OrderBill } from "@/components/admin/OrderBill";
 import { PrintButton } from "@/components/admin/PrintButton";
+import { paymentMethodLabel } from "@/lib/payment-modes";
 
 export const metadata: Metadata = { title: { absolute: "Invoice" }, robots: { index: false } };
 
@@ -90,7 +91,7 @@ async function Invoice({ params }: { params: Promise<{ id: string }> }) {
         <section className="grid gap-4 border-t border-line pt-6 text-sm sm:grid-cols-3">
           <div>
             <h2 className="mb-1 text-xs tracking-wide text-muted uppercase">Payment</h2>
-            <p>{order.paymentMethod === "COD" ? "Cash on delivery" : "Online payment"}</p>
+            <p>{paymentMethodLabel(order.paymentMethod)}</p>
           </div>
           <div>
             <h2 className="mb-1 text-xs tracking-wide text-muted uppercase">Mode of payment</h2>

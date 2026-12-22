@@ -30,6 +30,13 @@ const schema = z.object({
   instagramUrl: social("Instagram", /(^|\.)instagram\.com$/),
   facebookUrl: social("Facebook", /(^|\.)(facebook\.com|fb\.com)$/),
   youtubeUrl: social("YouTube", /(^|\.)(youtube\.com|youtu\.be)$/),
+  upiId: z
+    .string()
+    .trim()
+    .max(100)
+    .refine((v) => v === "" || /^[\w.-]{2,}@[a-zA-Z][a-zA-Z0-9]{1,}$/.test(v), "UPI ID: enter it like shopname@okhdfcbank, or leave it empty."),
+  // A tick box: sent as "on" when ticked, missing when not
+  codEnabled: z.literal("on").optional().transform((v) => v === "on"),
 });
 
 export async function saveStoreDetails(_prev: State, formData: FormData): Promise<State> {

@@ -43,6 +43,18 @@ async function Details() {
             {field("phone", "Phone number", "10-digit mobile, shown in the footer and on Our Store.", "9500108280")}
             {field("whatsapp", "WhatsApp number", "Every “WhatsApp us” button opens a chat with this number.", "9500108280")}
           </div>
+          <h2 className="pt-2 font-serif text-xl">Payments</h2>
+          <p className="-mt-3 text-sm text-muted">
+            Customers can always choose “Order on WhatsApp”: the order is saved, they send it to your WhatsApp number above, and you mark the payment as received on the order.
+          </p>
+          {field("upiId", "UPI ID (optional)", "With this filled in, WhatsApp orders also show a “Pay by UPI app” button with the amount filled in, and your UPI ID to copy.", "shopname@okhdfcbank")}
+          <label className="flex cursor-pointer items-start gap-3">
+            <input type="checkbox" name="codEnabled" defaultChecked={s.codEnabled} className="mt-1 size-4 accent-plum" />
+            <span>
+              <span className="block font-medium">Offer Cash on Delivery</span>
+              <span className="text-xs text-muted">Untick to hide Cash on Delivery at checkout.</span>
+            </span>
+          </label>
           <h2 className="pt-2 font-serif text-xl">Social links</h2>
           <p className="-mt-3 text-sm text-muted">A button only shows on the website once its link is filled in.</p>
           {field("instagramUrl", "Instagram", "e.g. https://www.instagram.com/your-shop", "https://www.instagram.com/…")}

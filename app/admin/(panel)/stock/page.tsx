@@ -5,7 +5,7 @@ import { db } from "@/lib/db";
 import { requireAdmin } from "@/lib/session";
 import { Empty, PageHeader, ProductBadge, TableSkeleton, Tabs, td, th } from "@/components/admin/ui";
 import { StockInput } from "@/components/admin/StockInput";
-import { setStock } from "../products/actions";
+import { setSizeStock, setStock } from "../products/actions";
 import type { Prisma } from "@/generated/prisma/client";
 
 export const metadata = { title: "Stock management" };
@@ -47,7 +47,11 @@ async function Stock({ searchParams }: { searchParams: Promise<SP> }) {
       where,
       orderBy: [{ stock: "asc" }, { name: "asc" }],
       take: 500,
-      include: { images: { orderBy: { sortOrder: "asc" }, take: 1 }, category: { include: { parent: { select: { name: true } } } } },
+      include: {
+        images: { orderBy: { sortOrder: "asc" }, take: 1 },
+        sizes: { orderBy: { sortOrder: "asc" }, select: { id: true, label: true, stock: true } },
+        category: { include: { parent: { select: { name: true } } } },
+      },
     }),
     db.product.aggregate({ where: notDeleted, _count: true, _sum: { stock: true } }),
     db.product.aggregate({ where: { ...notDeleted, ...inType }, _count: true, _sum: { stock: true } }),
@@ -121,7 +125,19 @@ async function Stock({ searchParams }: { searchParams: Promise<SP> }) {
                     <ProductBadge status={p.status} />
                   </td>
                   <td className={td}>
-                    <StockInput stock={p.stock} name={p.name} action={setStock.bind(null, p.id)} disabled={!canEdit} />
+                    {p.sizes.length > 0 ? (
+                      <div className="space-y-2">
+                        {p.sizes.map((z) => (
+                          <div key={z.id} className="flex items-center gap-2">
+                            <span className="w-14 shrink-0 text-xs font-medium">{z.label}</span>
+                            <StockInput stock={z.stock} name={`${p.name}, size ${z.label}`} action={setSizeStock.bind(null, z.id)} disabled={!canEdit} />
+                          </div>
+                        ))}
+                        <p className="text-xs text-muted">Total {p.stock}</p>
+                      </div>
+                    ) : (
+                      <StockInput stock={p.stock} name={p.name} action={setStock.bind(null, p.id)} disabled={!canEdit} />
+                    )}
                   </td>
                 </tr>
               ))}

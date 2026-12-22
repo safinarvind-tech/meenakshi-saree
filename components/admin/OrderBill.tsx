@@ -1,5 +1,6 @@
 import { formatINR } from "@/lib/format";
 import type { Order, OrderItem } from "@/generated/prisma/client";
+import { itemChoices } from "@/lib/sizes";
 
 /**
  * The itemised bill: what each piece is, its type, options, quantity and amount,
@@ -28,8 +29,8 @@ export function OrderBill({ order, items }: { order: Order; items: OrderItem[] }
                 <p className="text-muted">
                   {item.category ? `${item.category} · ` : ""}SKU {item.sku}
                 </p>
-                {(item.blouseOption || item.addOns.length > 0) && (
-                  <p className="text-muted">{[item.blouseOption, ...item.addOns].filter(Boolean).join(" · ")}</p>
+                {itemChoices(item) && (
+                  <p className="text-muted">{itemChoices(item)}</p>
                 )}
               </td>
               <td className="py-3 pr-3 text-right">{item.quantity}</td>

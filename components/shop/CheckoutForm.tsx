@@ -20,7 +20,17 @@ declare global {
 
 export type CheckoutAccount = { name: string; phone: string; email: string; line1: string; line2: string; city: string; state: string; pincode: string };
 
-export function CheckoutForm({ states, onlineEnabled, account }: { states: readonly string[]; onlineEnabled: boolean; account: CheckoutAccount | null }) {
+export function CheckoutForm({
+  states,
+  onlineEnabled,
+  codEnabled,
+  account,
+}: {
+  states: readonly string[];
+  onlineEnabled: boolean;
+  codEnabled: boolean;
+  account: CheckoutAccount | null;
+}) {
   const a = account;
   const mounted = useMounted();
   const router = useRouter();
@@ -35,7 +45,7 @@ export function CheckoutForm({ states, onlineEnabled, account }: { states: reado
   const [payError, setPayError] = useState<string>();
 
   const cartJson = useMemo(
-    () => JSON.stringify(items.map((i) => ({ productId: i.productId, blouse: i.blouse, addOns: i.addOns, quantity: i.quantity }))),
+    () => JSON.stringify(items.map((i) => ({ productId: i.productId, size: i.size ?? "", blouse: i.blouse, addOns: i.addOns, quantity: i.quantity }))),
     [items],
   );
 
@@ -45,7 +55,7 @@ export function CheckoutForm({ states, onlineEnabled, account }: { states: reado
     startQuote(async () => setQuote(await quoteCart(cartJson, appliedCoupon)));
   }, [mounted, cartJson, appliedCoupon, items.length]);
 
-  // After the order is created: go to confirmation (COD) or open Razorpay (online).
+  // After the order is created: go to confirmation (WhatsApp / COD) or open Razorpay (online).
   function afterOrder(result: CheckoutState) {
     if (!result.ok || !result.orderId) return;
     const orderId = result.orderId;
@@ -186,10 +196,14 @@ export function CheckoutForm({ states, onlineEnabled, account }: { states: reado
         <section className="rounded-2xl bg-white p-6 sm:p-8">
           <h2 className="mb-5 font-serif text-2xl">Payment</h2>
           <div className="grid gap-3">
-            {onlineEnabled && (
-              <PayOption value="RAZORPAY" defaultChecked title="Pay online" text="UPI, cards, net banking, wallets & EMI via Razorpay" />
-            )}
-            <PayOption value="COD" defaultChecked={!onlineEnabled} title="Cash on Delivery" text="We'll call you to confirm the order before shipping" />
+            <PayOption
+              value="WHATSAPP"
+              defaultChecked
+              title="Order on WhatsApp"
+              text="Your saree is reserved and you send the order to us on WhatsApp in one tap. Pay by UPI or bank transfer once we confirm."
+            />
+            {onlineEnabled && <PayOption value="RAZORPAY" title="Pay online now" text="UPI, cards, net banking, wallets & EMI via Razorpay" />}
+            {codEnabled && <PayOption value="COD" title="Cash on Delivery" text="We'll call you to confirm the order before shipping" />}
           </div>
         </section>
       </div>
@@ -203,7 +217,10 @@ export function CheckoutForm({ states, onlineEnabled, account }: { states: reado
                 {i.image && <Image src={i.image} alt="" fill sizes="64px" className="object-cover object-top" />}
                 <span className="absolute -top-0 -right-0 grid size-5 place-items-center rounded-bl-lg bg-ink text-xs text-white">{i.quantity}</span>
               </span>
-              <span className="flex-1 text-sm leading-snug">{i.name}</span>
+              <span className="flex-1 text-sm leading-snug">
+                {i.name}
+                {i.optionText && <span className="mt-0.5 block text-xs text-muted">{i.optionText}</span>}
+              </span>
               <span className="text-sm">{formatINR(i.unitPrice * i.quantity)}</span>
             </li>
           ))}

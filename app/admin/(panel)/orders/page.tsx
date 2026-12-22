@@ -150,7 +150,7 @@ async function OrderList({ searchParams }: { searchParams: Promise<SP> }) {
                         </td>
                         <td className={td}>
                           {formatINR(o.total)}
-                          <span className="block text-xs text-muted">{o.paymentMethod === "COD" ? "Cash on delivery" : "Online"}</span>
+                          <span className="block text-xs text-muted">{o.paymentMethod === "COD" ? "Cash on delivery" : o.paymentMethod === "WHATSAPP" ? "WhatsApp order" : "Online"}</span>
                         </td>
                         <td className={td}>
                           <PaymentMark

@@ -62,13 +62,14 @@ export const checkoutSchema = z.object({
     .trim()
     .regex(/^[1-9]\d{5}$/, "Enter a valid 6-digit PIN code."),
   note: z.string().trim().max(500).optional(),
-  payment: z.enum(["COD", "RAZORPAY"]),
+  payment: z.enum(["WHATSAPP", "COD", "RAZORPAY"], { error: "Choose how you'd like to pay." }),
   coupon: z.string().trim().toUpperCase().max(30).optional(),
 });
 export type CheckoutInput = z.infer<typeof checkoutSchema>;
 
 export const cartLineSchema = z.object({
   productId: z.string().min(1),
+  size: z.string().trim().max(20).default(""),
   blouse: z.string().max(40).default(""),
   addOns: z.array(z.string().max(40)).max(10).default([]),
   quantity: z.number().int().min(1).max(10),
@@ -82,7 +83,11 @@ export class CheckoutError extends Error {}
 export async function priceCart(lines: CartLine[], couponCode?: string) {
   const products = await db.product.findMany({
     where: { id: { in: lines.map((l) => l.productId) }, status: "ACTIVE" },
-    include: { images: { orderBy: { sortOrder: "asc" }, take: 1 }, category: { select: { name: true, parent: { select: { name: true } } } } },
+    include: {
+      images: { orderBy: { sortOrder: "asc" }, take: 1 },
+      sizes: { select: { label: true, image: true } },
+      category: { select: { name: true, parent: { select: { name: true } } } },
+    },
   });
   const byId = new Map(products.map((p) => [p.id, p]));
   const priced = lines.map((l) => {
@@ -90,8 +95,11 @@ export async function priceCart(lines: CartLine[], couponCode?: string) {
     if (!p) throw new CheckoutError("One of the sarees in your bag is no longer available. Please remove it and try again.");
     const chosen = priceWithOptions(p.price, readOptions(p.options), l.blouse, l.addOns);
     if (!chosen) throw new CheckoutError(`The options for “${p.name}” have changed. Please remove it from your bag and add it again.`);
+    // Products with sizes need one of their sizes; products without sizes take none
+    const size = p.sizes.length > 0 ? p.sizes.find((z) => z.label === l.size) : undefined;
+    if (p.sizes.length > 0 && !size) throw new CheckoutError(`Please choose a size for “${p.name}”: remove it from your bag and add it again with a size.`);
     const category = p.category ? [p.category.parent?.name, p.category.name].filter(Boolean).join(" · ") : null;
-    return { line: l, product: p, category, blouse: chosen.blouse, addOns: chosen.addOns, unit: chosen.price };
+    return { line: l, product: p, size, category, blouse: chosen.blouse, addOns: chosen.addOns, unit: chosen.price };
   });
   const subtotal = priced.reduce((s, x) => s + x.unit * x.line.quantity, 0);
 
@@ -118,7 +126,14 @@ export async function createOrder(input: CheckoutInput, lines: CartLine[], accou
   if (input.coupon && quote.couponError) throw new CheckoutError(quote.couponError);
 
   return db.$transaction(async (tx) => {
-    for (const { product, line } of quote.priced) {
+    for (const { product, line, size } of quote.priced) {
+      if (size) {
+        const sized = await tx.productSize.updateMany({
+          where: { productId: product.id, label: size.label, stock: { gte: line.quantity } },
+          data: { stock: { decrement: line.quantity } },
+        });
+        if (sized.count === 0) throw new CheckoutError(`Sorry, size ${size.label} of “${product.name}” just sold out. Please choose another size.`);
+      }
       const res = await tx.product.updateMany({
         where: { id: product.id, status: "ACTIVE", stock: { gte: line.quantity } },
         data: { stock: { decrement: line.quantity } },
@@ -170,12 +185,13 @@ export async function createOrder(input: CheckoutInput, lines: CartLine[], accou
         couponCode: quote.coupon?.code ?? null,
         paymentMethod: input.payment as PaymentMethod,
         items: {
-          create: quote.priced.map(({ product, category, line, blouse, addOns, unit }) => ({
+          create: quote.priced.map(({ product, size, category, line, blouse, addOns, unit }) => ({
             productId: product.id,
             name: product.name,
             sku: product.sku,
             category,
-            image: product.images[0]?.url ?? null,
+            size: size?.label ?? null,
+            image: size?.image ?? product.images[0]?.url ?? null,
             unitPrice: unit,
             quantity: line.quantity,
             blouseOption: blouse?.label ?? null,
@@ -195,6 +211,7 @@ export async function cancelOrder(orderId: string, reason?: string) {
     for (const item of order.items) {
       if (item.productId) {
         await tx.product.updateMany({ where: { id: item.productId }, data: { stock: { increment: item.quantity } } });
+        if (item.size) await tx.productSize.updateMany({ where: { productId: item.productId, label: item.size }, data: { stock: { increment: item.quantity } } });
       }
     }
     if (order.couponCode) {

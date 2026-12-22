@@ -9,13 +9,14 @@ export type ProductType = {
   rows: string[];
   /** Sarees also have a length and a blouse piece. */
   saree: boolean;
+  // Sizes (S, M, L…) are set in their own step of the form, with stock and a photo for each.
 };
 
 const TYPES: Record<string, ProductType> = {
   sarees: { noun: "Saree", rows: ["Zari", "Fabric", "Weave"], saree: true },
-  kurtis: { noun: "Kurti", rows: ["Fabric", "Fit", "Sleeve", "Neck", "Sizes"], saree: false },
-  "womens-wear": { noun: "Product", rows: ["Fabric", "Set includes", "Sizes"], saree: false },
-  "mens-wear": { noun: "Product", rows: ["Fabric", "Fit", "Sizes"], saree: false },
+  kurtis: { noun: "Kurti", rows: ["Fabric", "Fit", "Sleeve", "Neck"], saree: false },
+  "womens-wear": { noun: "Product", rows: ["Fabric", "Set includes"], saree: false },
+  "mens-wear": { noun: "Product", rows: ["Fabric", "Fit"], saree: false },
   "swamy-gifting-collections": { noun: "Gift", rows: ["Material", "Size"], saree: false },
 };
 

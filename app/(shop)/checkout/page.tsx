@@ -6,6 +6,7 @@ import { INDIAN_STATES } from "@/lib/orders";
 import { razorpayEnabled } from "@/lib/razorpay";
 import { db } from "@/lib/db";
 import { getCustomer } from "@/lib/customer-session";
+import { getStoreInfo } from "@/lib/store";
 
 export const metadata: Metadata = { title: "Checkout", robots: { index: false } };
 
@@ -33,7 +34,8 @@ async function CheckoutWithConfig() {
         pincode: last?.pincode ?? "",
       }
     : null;
-  return <CheckoutForm states={INDIAN_STATES} onlineEnabled={razorpayEnabled()} account={account} />;
+  const { codEnabled } = await getStoreInfo();
+  return <CheckoutForm states={INDIAN_STATES} onlineEnabled={razorpayEnabled()} codEnabled={codEnabled} account={account} />;
 }
 
 export default function CheckoutPage() {

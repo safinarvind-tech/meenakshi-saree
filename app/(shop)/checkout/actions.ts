@@ -7,6 +7,7 @@ import { clientIp, rateLimit, TOO_MANY } from "@/lib/rate-limit";
 import { orderNumber } from "@/lib/format";
 import { cancelOrder, cartSchema, checkoutSchema, CheckoutError, createOrder, priceCart } from "@/lib/orders";
 import { createRazorpayOrder, razorpayEnabled } from "@/lib/razorpay";
+import { getStoreInfo } from "@/lib/store";
 
 export type CheckoutState = {
   ok?: boolean;
@@ -34,7 +35,8 @@ export async function placeOrder(_prev: CheckoutState, formData: FormData): Prom
   }
   const cart = parseCart(formData.get("cart"));
   if (!cart.success) return { error: "Your bag is empty or has an invalid item. Please refresh and try again." };
-  if (fields.data.payment === "RAZORPAY" && !razorpayEnabled()) return { error: "Online payment is not available right now. Please choose Cash on Delivery." };
+  if (fields.data.payment === "RAZORPAY" && !razorpayEnabled()) return { error: "Online payment is not available right now. Please choose Order on WhatsApp." };
+  if (fields.data.payment === "COD" && !(await getStoreInfo()).codEnabled) return { error: "Cash on Delivery is not available right now. Please choose Order on WhatsApp." };
 
   let order;
   try {
@@ -47,7 +49,7 @@ export async function placeOrder(_prev: CheckoutState, formData: FormData): Prom
     return { error: "Something went wrong while placing your order. Please try again." };
   }
 
-  if (order.paymentMethod === "COD") return { ok: true, orderId: order.id };
+  if (order.paymentMethod !== "RAZORPAY") return { ok: true, orderId: order.id };
 
   try {
     const rzp = await createRazorpayOrder(order.total, orderNumber(order.number));

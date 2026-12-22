@@ -242,7 +242,11 @@ async function cachedProduct(slug: string) {
   cacheLife("minutes");
   const product = await db.product.findFirst({
     where: { slug, status: SHOWN },
-    include: { images: { orderBy: { sortOrder: "asc" } }, category: true },
+    include: {
+      images: { orderBy: { sortOrder: "asc" } },
+      sizes: { orderBy: { sortOrder: "asc" }, select: { label: true, stock: true, image: true } },
+      category: true,
+    },
   });
   if (!product) return null;
   // The same design in other colours (Admin → product → Colours)
