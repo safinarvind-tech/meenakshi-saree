@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Suspense } from "react";
 import { requireAdmin } from "@/lib/session";
 import { Card, PageHeader, TableSkeleton } from "@/components/admin/ui";
@@ -26,6 +27,15 @@ async function Account() {
           {admin.email} · {admin.role.charAt(0) + admin.role.slice(1).toLowerCase()}
         </p>
       </Card>
+      {admin.role === "OWNER" && (
+        <Card>
+          <h2 className="mb-1 font-serif text-xl">Admin logins</h2>
+          <p className="mb-3 text-sm text-muted">Give another email and password access to this admin, or switch someone&apos;s access off.</p>
+          <Link href="/admin/team" className="btn-outline">
+            Manage admin logins
+          </Link>
+        </Card>
+      )}
       <Card>
         <h2 className="mb-1 font-serif text-xl">Change password</h2>
         <p className="mb-4 text-sm text-muted">Changing it signs you out on every other phone and computer.</p>
