@@ -60,6 +60,8 @@ export async function markPayment(orderId: string, _prev: MarkState, formData: F
         paymentMode: d.mode,
         paymentReceivedAt: d.at,
         status: order.status === "PENDING" ? "CONFIRMED" : order.status,
+        // Money in hand means the order is real
+        ...(order.verifiedAt ? {} : { verifiedAt: new Date(), verifiedBy: admin.name }),
         adminNote: appendLog(order.adminNote, logLine(`Payment received · ${d.mode} · ${formatDate(d.at)}`, admin.name)),
       },
     });
@@ -82,6 +84,24 @@ export async function markPayment(orderId: string, _prev: MarkState, formData: F
   return { ok: true };
 }
 
+/** Verified = the shop has spoken to the customer and the order is real. Only verified orders count in the dashboard figures. */
+export async function setVerified(orderId: string, _prev: MarkState, formData: FormData): Promise<MarkState> {
+  const admin = await requireAdmin();
+  const verified = formData.get("verified") === "yes";
+  const order = await db.order.findUnique({ where: { id: orderId } });
+  if (!order) return { error: "Order not found." };
+  if (verified && order.status === "CANCELLED") return { error: "This order is cancelled." };
+  if (verified === Boolean(order.verifiedAt)) return { ok: true };
+  await db.order.update({
+    where: { id: orderId },
+    data: verified
+      ? { verifiedAt: new Date(), verifiedBy: admin.name, adminNote: appendLog(order.adminNote, logLine("Order verified", admin.name)) }
+      : { verifiedAt: null, verifiedBy: null, adminNote: appendLog(order.adminNote, logLine("Changed to not verified", admin.name)) },
+  });
+  refresh(orderId);
+  return { ok: true };
+}
+
 export async function markDelivery(orderId: string, _prev: MarkState, formData: FormData): Promise<MarkState> {
   const admin = await requireAdmin();
   const parsed = deliverySchema.safeParse(Object.fromEntries(formData));
@@ -96,7 +116,12 @@ export async function markDelivery(orderId: string, _prev: MarkState, formData: 
     if (bad) return { error: bad };
     await db.order.update({
       where: { id: orderId },
-      data: { deliveredAt: d.at, status: "DELIVERED", adminNote: appendLog(order.adminNote, logLine(`Delivered · ${formatDate(d.at)}`, admin.name)) },
+      data: {
+        deliveredAt: d.at,
+        status: "DELIVERED",
+        ...(order.verifiedAt ? {} : { verifiedAt: new Date(), verifiedBy: admin.name }),
+        adminNote: appendLog(order.adminNote, logLine(`Delivered · ${formatDate(d.at)}`, admin.name)),
+      },
     });
   } else {
     if (!order.deliveredAt && order.status !== "DELIVERED") return { ok: true };

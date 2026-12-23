@@ -4,7 +4,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { CheckCircle2, Clock } from "lucide-react";
+import { BadgeCheck, CheckCircle2, Clock } from "lucide-react";
 import { db } from "@/lib/db";
 import { formatDate, formatINR, orderNumber } from "@/lib/format";
 import { getStoreInfo, upiHref, whatsappHref } from "@/lib/store";
@@ -20,34 +20,57 @@ type OrderForMessage = {
   city: string;
   state: string;
   pincode: string;
+  subtotal: number;
   shippingFee: number;
   discount: number;
+  couponCode: string | null;
   total: number;
+  customerNote: string | null;
+  createdAt: Date;
   items: { name: string; quantity: number; unitPrice: number; size: string | null; blouseOption: string | null; addOns: string[] }[];
 };
 
-/** The message the customer sends to the shop's WhatsApp: everything needed to confirm the order. */
-function whatsappOrderText(o: OrderForMessage, number: string) {
-  const lines = o.items.map((i, n) => {
-    const extras = itemChoices(i).replaceAll(" · ", ", ");
-    return `${n + 1}. ${i.name}${extras ? ` (${extras})` : ""} × ${i.quantity} = ${formatINR(i.unitPrice * i.quantity)}`;
+/**
+ * The message the customer sends to the shop's WhatsApp: everything needed to confirm the order,
+ * laid out with WhatsApp's *bold* so it reads cleanly on a phone.
+ */
+function whatsappOrderText(o: OrderForMessage, number: string, hasUpi: boolean) {
+  const items = o.items.flatMap((i, n) => {
+    const details = [itemChoices(i).replaceAll(" · ", ", "), `Qty ${i.quantity}`, formatINR(i.unitPrice * i.quantity)].filter(Boolean).join(" · ");
+    return [`${n + 1}. ${i.name}`, `     ${details}`];
   });
   return [
-    `Hello Sri Meenakshi Silk House, I placed an order on your website.`,
+    `Hello Sri Meenakshi Silk House 🙏`,
     ``,
-    `Order: ${number}`,
-    ...lines,
-    o.discount > 0 ? `Discount: − ${formatINR(o.discount)}` : "",
+    `I have placed an order on your website and would like to confirm it.`,
+    ``,
+    `🧾 *Order ${number}*`,
+    `Placed on ${formatDate(o.createdAt)}`,
+    ``,
+    `🛍️ *Items*`,
+    ...items,
+    ``,
+    `Subtotal: ${formatINR(o.subtotal)}`,
+    o.discount > 0 ? `Discount${o.couponCode ? ` (${o.couponCode})` : ""}: − ${formatINR(o.discount)}` : null,
     `Shipping: ${o.shippingFee ? formatINR(o.shippingFee) : "Free"}`,
-    `Total: ${formatINR(o.total)}`,
+    `*Total payable: ${formatINR(o.total)}*`,
     ``,
-    `Name: ${o.name}`,
-    `Phone: ${o.phone}`,
-    `Deliver to: ${[o.addressLine1, o.addressLine2, o.city, `${o.state} – ${o.pincode}`].filter(Boolean).join(", ")}`,
+    `📦 *Delivery details*`,
+    o.name,
+    `📞 ${o.phone}`,
+    o.addressLine1,
+    o.addressLine2 || null,
+    `${o.city}, ${o.state} – ${o.pincode}`,
+    ...(o.customerNote ? [``, `📝 *Note:* ${o.customerNote}`] : []),
     ``,
-    `Please confirm and share the payment details.`,
+    hasUpi
+      ? `Kindly confirm my order. I will make the payment by UPI and share the screenshot here.`
+      : `Kindly confirm the availability of my order and share the payment details.`,
+    ``,
+    `Thank you,`,
+    o.name,
   ]
-    .filter((l, i, all) => l !== "" || (all[i - 1] ?? "") !== "")
+    .filter((l) => l !== null)
     .join("\n");
 }
 
@@ -99,6 +122,11 @@ async function OrderDetails({ params }: { params: Promise<{ id: string }> }) {
         <p className="mt-3 text-muted">
           Order <b className="text-ink">{number}</b> · {formatDate(order.createdAt)}
         </p>
+        {order.verifiedAt && !cancelled && (
+          <p className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-sm font-medium text-emerald-800 ring-1 ring-emerald-200">
+            <BadgeCheck className="size-4" /> Confirmed by the shop
+          </p>
+        )}
         <p className="mx-auto mt-4 max-w-md leading-relaxed">
           {cancelled
             ? "This order was cancelled. If you paid, the amount will be refunded to your original payment method."
@@ -115,7 +143,7 @@ async function OrderDetails({ params }: { params: Promise<{ id: string }> }) {
       {whatsappToSend && (
         <div className="mx-auto mt-8 max-w-md space-y-4 rounded-2xl bg-mist p-5 text-center sm:p-6">
           <a
-            href={whatsappHref(store.whatsapp, whatsappOrderText(order, number))}
+            href={whatsappHref(store.whatsapp, whatsappOrderText(order, number, Boolean(store.upiId)))}
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#1f8f4e] px-6 py-4 text-base font-medium text-white hover:bg-[#187341]"
@@ -145,9 +173,7 @@ async function OrderDetails({ params }: { params: Promise<{ id: string }> }) {
             </span>
             <div className="flex-1">
               <p className="font-serif text-lg">{item.name}</p>
-              <p className="text-sm text-muted">
-                {[itemChoices(item), `Qty ${item.quantity}`].filter(Boolean).join(" · ")}
-              </p>
+              <p className="text-sm text-muted">{[itemChoices(item), `Qty ${item.quantity}`].filter(Boolean).join(" · ")}</p>
             </div>
             <span>{formatINR(item.unitPrice * item.quantity)}</span>
           </li>
@@ -155,11 +181,36 @@ async function OrderDetails({ params }: { params: Promise<{ id: string }> }) {
       </ul>
 
       <dl className="mt-6 ml-auto max-w-xs space-y-2 text-base">
-        <div className="flex justify-between"><dt className="text-muted">Subtotal</dt><dd>{formatINR(order.subtotal)}</dd></div>
-        {order.discount > 0 && <div className="flex justify-between"><dt className="text-muted">Discount ({order.couponCode})</dt><dd>− {formatINR(order.discount)}</dd></div>}
-        <div className="flex justify-between"><dt className="text-muted">Shipping</dt><dd>{order.shippingFee ? formatINR(order.shippingFee) : "Free"}</dd></div>
-        <div className="flex justify-between border-t border-line pt-2 text-lg font-medium"><dt>Total</dt><dd>{formatINR(order.total)}</dd></div>
-        <div className="flex justify-between text-sm"><dt className="text-muted">Payment</dt><dd>{paid ? "Paid" : order.paymentMethod === "COD" ? "Cash on Delivery" : order.paymentMethod === "WHATSAPP" ? "On WhatsApp (pending)" : "Online (pending)"}</dd></div>
+        <div className="flex justify-between">
+          <dt className="text-muted">Subtotal</dt>
+          <dd>{formatINR(order.subtotal)}</dd>
+        </div>
+        {order.discount > 0 && (
+          <div className="flex justify-between">
+            <dt className="text-muted">Discount ({order.couponCode})</dt>
+            <dd>− {formatINR(order.discount)}</dd>
+          </div>
+        )}
+        <div className="flex justify-between">
+          <dt className="text-muted">Shipping</dt>
+          <dd>{order.shippingFee ? formatINR(order.shippingFee) : "Free"}</dd>
+        </div>
+        <div className="flex justify-between border-t border-line pt-2 text-lg font-medium">
+          <dt>Total</dt>
+          <dd>{formatINR(order.total)}</dd>
+        </div>
+        <div className="flex justify-between text-sm">
+          <dt className="text-muted">Payment</dt>
+          <dd>
+            {paid
+              ? "Paid"
+              : order.paymentMethod === "COD"
+                ? "Cash on Delivery"
+                : order.paymentMethod === "WHATSAPP"
+                  ? "On WhatsApp (pending)"
+                  : "Online (pending)"}
+          </dd>
+        </div>
       </dl>
 
       <div className="mt-8 rounded-2xl bg-mist p-5 text-base">

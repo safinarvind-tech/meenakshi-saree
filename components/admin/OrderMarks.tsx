@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { Check, Clock } from "lucide-react";
+import { BadgeCheck, Check, Clock } from "lucide-react";
 import { PAYMENT_MODES } from "@/lib/payment-modes";
 import type { MarkState } from "@/app/admin/(panel)/orders/actions";
 
@@ -126,6 +126,69 @@ export function PaymentMark({
         )}
       </Panel>
     </div>
+  );
+}
+
+/** The green tick for an order the shop has confirmed. */
+export function VerifiedTick({ verified }: { verified: boolean }) {
+  return verified ? (
+    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-600 px-2.5 py-1 text-xs font-semibold whitespace-nowrap text-white">
+      <BadgeCheck className="size-3.5" /> Verified
+    </span>
+  ) : (
+    <No>Not verified</No>
+  );
+}
+
+/**
+ * Verified yes/no. Many people place orders, only some are real: the shop verifies an order after speaking to the customer.
+ * `compact`: a one-tap Verify button for the orders list.
+ */
+export function VerifyMark({ action, verified, cancelled, compact = false }: { action: Action; verified: boolean; cancelled: boolean; compact?: boolean }) {
+  const [state, formAction, pending] = useActionState(action, {});
+  if (cancelled) return <span className="text-xs text-muted">{compact ? "—" : "Order cancelled"}</span>;
+  const target = <input type="hidden" name="verified" value={verified ? "no" : "yes"} />;
+  if (compact) {
+    return verified ? (
+      <VerifiedTick verified />
+    ) : (
+      <form action={formAction}>
+        {target}
+        <button
+          className="inline-flex items-center gap-1 rounded-full border border-emerald-600 px-2.5 py-1 text-xs font-medium whitespace-nowrap text-emerald-700 hover:bg-emerald-50"
+          disabled={pending}
+        >
+          <BadgeCheck className="size-3.5" /> {pending ? "Saving…" : "Verify"}
+        </button>
+        {state.error && <p className="mt-1 text-xs text-danger">{state.error}</p>}
+      </form>
+    );
+  }
+  return (
+    <form action={formAction} className="flex flex-wrap items-center gap-x-2 gap-y-1">
+      {target}
+      <VerifiedTick verified={verified} />
+      {verified ? (
+        <button
+          className={small}
+          disabled={pending}
+          onClick={(e) => {
+            if (!confirm("Mark this order as not verified? It will stop counting in the dashboard figures.")) e.preventDefault();
+          }}
+        >
+          Mark as not verified
+        </button>
+      ) : (
+        <button className="btn-primary px-4 py-1.5 text-sm" disabled={pending}>
+          <BadgeCheck className="size-4" /> {pending ? "Saving…" : "Verify order"}
+        </button>
+      )}
+      {state.error && (
+        <p className="w-full text-sm text-danger" role="alert">
+          {state.error}
+        </p>
+      )}
+    </form>
   );
 }
 

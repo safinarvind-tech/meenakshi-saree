@@ -7,8 +7,8 @@ import { requireAdmin } from "@/lib/session";
 import { formatDate, orderNumber } from "@/lib/format";
 import { Card, PageHeader, TableSkeleton } from "@/components/admin/ui";
 import { OrderBill } from "@/components/admin/OrderBill";
-import { DeliveryMark, PaymentMark } from "@/components/admin/OrderMarks";
-import { markDelivery, markPayment } from "../actions";
+import { DeliveryMark, PaymentMark, VerifyMark } from "@/components/admin/OrderMarks";
+import { markDelivery, markPayment, setVerified } from "../actions";
 import { paymentMethodLabel } from "@/lib/payment-modes";
 
 export const metadata = { title: "Order" };
@@ -99,6 +99,16 @@ async function OrderDetail({ params }: { params: Promise<{ id: string }> }) {
         </div>
 
         <div className="space-y-6">
+          <Card className={order.verifiedAt && !cancelled ? "ring-2 ring-emerald-500" : ""}>
+            <h2 className="mb-3 font-serif text-lg">Verification</h2>
+            <VerifyMark action={setVerified.bind(null, order.id)} verified={Boolean(order.verifiedAt)} cancelled={cancelled} />
+            <p className="mt-3 text-xs text-muted">
+              {order.verifiedAt
+                ? `Verified by ${order.verifiedBy ?? "the shop"} on ${formatDate(order.verifiedAt)}.`
+                : "Call or WhatsApp the customer to confirm the order is genuine, then verify it. Only verified orders count in the dashboard figures. Marking the payment received or the parcel delivered also verifies it."}
+            </p>
+          </Card>
+
           <Card>
             <h2 className="mb-3 font-serif text-lg">Payment</h2>
             <dl className="space-y-3 text-sm">

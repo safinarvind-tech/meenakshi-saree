@@ -216,6 +216,9 @@ model Order {
   paymentReceivedAt DateTime?
   /// When the customer received the parcel, entered by the admin
   deliveredAt       DateTime?
+  /// Checked and confirmed by the shop (only verified orders count in the dashboard figures)
+  verifiedAt        DateTime?
+  verifiedBy        String?
   status            OrderStatus   @default(PENDING)
   razorpayOrderId   String?       @unique
   razorpayPaymentId String?

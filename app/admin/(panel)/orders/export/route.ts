@@ -1,7 +1,7 @@
 import type { NextRequest } from "next/server";
 import { getAdmin } from "@/lib/session";
 import { resolveRange } from "@/lib/date-range";
-import { findOrders } from "@/lib/order-list";
+import { findOrders, verifiedFilter } from "@/lib/order-list";
 import { formatDate, orderNumber } from "@/lib/format";
 import { buildXlsx } from "@/lib/xlsx";
 import { paymentMethodLabel } from "@/lib/payment-modes";
@@ -13,11 +13,13 @@ export async function GET(req: NextRequest) {
   const sp = req.nextUrl.searchParams;
   const range = resolveRange(sp.get("range"), sp.get("from"), sp.get("to"));
   const q = (sp.get("q") ?? "").trim().slice(0, 80);
-  const orders = await findOrders(range, q);
+  const v = verifiedFilter(sp.get("v"));
+  const orders = await findOrders(range, q, v);
 
   const header = [
     "Order",
     "Date",
+    "Verified",
     "Customer",
     "Phone",
     "Items",
@@ -33,6 +35,7 @@ export async function GET(req: NextRequest) {
   const rows = orders.map((o) => [
     orderNumber(o.number),
     formatDate(o.createdAt),
+    o.verifiedAt ? "Yes" : "No",
     o.name,
     o.phone,
     o._count.items,
@@ -45,8 +48,10 @@ export async function GET(req: NextRequest) {
     o.deliveredAt ? formatDate(o.deliveredAt) : "",
     o.status === "CANCELLED" ? "Yes" : "",
   ]);
-  const file = buildXlsx("Orders", header, rows, [12, 22, 24, 14, 8, 12, 18, 14, 18, 22, 11, 22, 15]);
-  const name = q ? `orders-search-${q.replace(/[^\w-]+/g, "-").slice(0, 30)}` : `orders-${range.from}${range.to !== range.from ? `-to-${range.to}` : ""}`;
+  const file = buildXlsx("Orders", header, rows, [12, 22, 10, 24, 14, 8, 12, 18, 14, 18, 22, 11, 22, 15]);
+  const name = q
+    ? `orders-search-${q.replace(/[^\w-]+/g, "-").slice(0, 30)}`
+    : `orders-${range.from}${range.to !== range.from ? `-to-${range.to}` : ""}${v === "yes" ? "-verified" : v === "no" ? "-not-verified" : ""}`;
 
   return new Response(new Uint8Array(file), {
     headers: {

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { AlertTriangle, Boxes, IndianRupee, Package, ShoppingCart } from "lucide-react";
+import { AlertTriangle, BadgeCheck, Boxes, IndianRupee, Package, ShoppingCart } from "lucide-react";
 import { db } from "@/lib/db";
 import { requireAdmin } from "@/lib/session";
 import { releaseAbandonedOrders } from "@/lib/orders";
@@ -29,7 +29,8 @@ export default function DashboardPage({ searchParams }: PageProps<"/admin">) {
 
 /** Products that still exist (deleted ones are kept only for order history). */
 const notDeleted = { status: { not: "ARCHIVED" as const } };
-const liveOrders = { status: { not: "CANCELLED" as const } };
+/** Only orders the shop has verified count: many people place orders, only some are real. */
+const liveOrders = { status: { not: "CANCELLED" as const }, verifiedAt: { not: null } };
 
 async function Dashboard({ searchParams }: { searchParams: Promise<SP> }) {
   const admin = await requireAdmin();
@@ -39,13 +40,14 @@ async function Dashboard({ searchParams }: { searchParams: Promise<SP> }) {
   const salesRange = resolveRange(sp.s, sp.sFrom, sp.sTo);
   const inRange = (r: DateRange) => ({ ...liveOrders, createdAt: { gte: r.start, lt: r.end } });
 
-  const [orders, sales, totalProducts, stock, lowStock, recent] = await Promise.all([
+  const [orders, sales, totalProducts, stock, lowStock, recent, waiting] = await Promise.all([
     db.order.aggregate({ where: inRange(ordersRange), _count: true, _sum: { total: true } }),
     db.order.aggregate({ where: inRange(salesRange), _count: true, _sum: { total: true } }),
     db.product.count({ where: notDeleted }),
     db.product.aggregate({ where: notDeleted, _sum: { stock: true } }),
     db.product.findMany({ where: { status: "ACTIVE", stock: { lte: 1 } }, select: { id: true, name: true, stock: true }, take: 8 }),
     db.order.findMany({ orderBy: { createdAt: "desc" }, take: 8 }),
+    db.order.count({ where: { status: { not: "CANCELLED" }, verifiedAt: null, createdAt: { gte: resolveRange("6m", "", "").start } } }),
   ]);
 
   // Each card keeps the other card's period in the URL
@@ -55,18 +57,33 @@ async function Dashboard({ searchParams }: { searchParams: Promise<SP> }) {
         ([, v]) => v,
       ),
     );
-  const ordersLink = (r: DateRange) => `/admin/orders?${new URLSearchParams({ range: r.key, ...(r.key === "custom" ? { from: r.from, to: r.to } : {}) })}`;
+  const ordersLink = (r: DateRange) =>
+    `/admin/orders?${new URLSearchParams({ range: r.key, ...(r.key === "custom" ? { from: r.from, to: r.to } : {}), v: "yes" })}`;
   const units = stock._sum.stock ?? 0;
 
   return (
     <>
       <p className="-mt-3 mb-6 text-muted">Welcome back, {admin.name.split(" ")[0]}.</p>
+      {waiting > 0 && (
+        <Link
+          href="/admin/orders?range=6m&v=no"
+          className="mb-4 flex items-center gap-3 rounded-2xl bg-amber-50 px-4 py-3 text-sm text-amber-900 ring-1 ring-amber-200 hover:bg-amber-100"
+        >
+          <BadgeCheck className="size-5 shrink-0" strokeWidth={1.6} />
+          <span>
+            <strong>
+              {waiting} order{waiting === 1 ? "" : "s"} waiting to be verified.
+            </strong>{" "}
+            Orders and Sales below count only verified orders. Tap to see them →
+          </span>
+        </Link>
+      )}
       <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 sm:gap-4 xl:grid-cols-4">
         <StatCard
           label="Orders"
           icon={ShoppingCart}
           value={String(orders._count)}
-          sub={`${formatINR(orders._sum.total ?? 0)} · ${ordersRange.label}`}
+          sub={`Verified · ${formatINR(orders._sum.total ?? 0)} · ${ordersRange.label}`}
           href={ordersLink(ordersRange)}
           picker={
             <RangePicker
@@ -83,7 +100,7 @@ async function Dashboard({ searchParams }: { searchParams: Promise<SP> }) {
           label="Sales"
           icon={IndianRupee}
           value={formatINR(sales._sum.total ?? 0)}
-          sub={`${sales._count} order${sales._count === 1 ? "" : "s"} · ${salesRange.label}`}
+          sub={`${sales._count} verified order${sales._count === 1 ? "" : "s"} · ${salesRange.label}`}
           href={ordersLink(salesRange)}
           picker={
             <RangePicker
@@ -120,7 +137,13 @@ async function Dashboard({ searchParams }: { searchParams: Promise<SP> }) {
                       <span className="block text-xs text-muted">{formatDate(o.createdAt)}</span>
                     </span>
                     <span className="flex shrink-0 flex-col items-end gap-1 sm:flex-row sm:items-center sm:gap-3">
-                      {formatINR(o.total)} <PaidTag paid={o.paymentStatus === "PAID"} cancelled={o.status === "CANCELLED"} />
+                      {formatINR(o.total)}
+                      {o.verifiedAt && o.status !== "CANCELLED" && (
+                        <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700">
+                          <BadgeCheck className="size-4" /> Verified
+                        </span>
+                      )}
+                      <PaidTag paid={o.paymentStatus === "PAID"} cancelled={o.status === "CANCELLED"} />
                     </span>
                   </Link>
                 </li>
