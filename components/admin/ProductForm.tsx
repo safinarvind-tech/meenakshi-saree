@@ -1,6 +1,7 @@
 "use client";
 
 import { startTransition, useActionState, useEffect, useRef, useState } from "react";
+import { ImagePlus, X } from "lucide-react";
 import type { Category, Product } from "@/generated/prisma/client";
 import type { ProductFormState } from "@/app/admin/(panel)/products/actions";
 import { compressImage } from "@/lib/compress-image";
@@ -34,7 +35,8 @@ const rupees = (paise?: number | null) => (paise == null ? "" : String(paise / 1
 
 export function ProductForm({ product, categories, defaultCategoryId, action, colourProducts, colourLinked, sections, sizes }: Props) {
   const [state, formAction, pending] = useActionState(action, {});
-  const [previews, setPreviews] = useState<string[]>([]);
+  // Photos chosen so far: each pick adds to the list (phones often let you pick only one photo at a time)
+  const [chosen, setChosen] = useState<{ file: File; url: string }[]>([]);
   const [preparing, setPreparing] = useState(false);
   const [photoNote, setPhotoNote] = useState("");
   const fileInput = useRef<HTMLInputElement>(null);
@@ -57,28 +59,42 @@ export function ProductForm({ product, categories, defaultCategoryId, action, co
   useEffect(() => {
     if (state.saved && fileInput.current) {
       fileInput.current.value = "";
-      setPreviews([]);
+      setChosen([]);
       setPhotoNote("");
     }
   }, [state]);
 
+  /** Put the chosen photos into the file input, in order, so they are sent with the form. */
+  function applyPhotos(list: { file: File; url: string }[], note?: string) {
+    const dt = new DataTransfer();
+    list.forEach((p) => dt.items.add(p.file));
+    if (fileInput.current) fileInput.current.files = dt.files;
+    setChosen(list);
+    const mb = list.reduce((s, p) => s + p.file.size, 0) / 1e6;
+    setPhotoNote(list.length ? `${list.length} photo${list.length === 1 ? "" : "s"} ready (${mb.toFixed(1)} MB)${note ?? "."}` : "");
+  }
+
   async function onPhotos(input: HTMLInputElement) {
     const picked = Array.from(input.files ?? []);
-    const files = picked.slice(0, MAX_PHOTOS);
+    if (!picked.length) return applyPhotos(chosen); // picker closed without choosing: keep what was there
     setPreparing(true);
     setPhotoNote("Preparing photos…");
-    const ready = await Promise.all(files.map((f) => compressImage(f)));
-    const dt = new DataTransfer();
-    ready.forEach((f) => dt.items.add(f));
-    input.files = dt.files;
-    setPreviews(ready.map((f) => URL.createObjectURL(f)));
-    const mb = ready.reduce((s, f) => s + f.size, 0) / 1e6;
-    setPhotoNote(
-      `${ready.length} photo${ready.length === 1 ? "" : "s"} ready (${mb.toFixed(1)} MB)` +
-        (picked.length > MAX_PHOTOS ? `. Only the first ${MAX_PHOTOS} were kept; add the rest after saving.` : "."),
-    );
+    const ready = await Promise.all(picked.map((f) => compressImage(f)));
+    // Add to the photos already chosen, skipping the same photo picked twice
+    const have = new Set(chosen.map((p) => `${p.file.name}:${p.file.size}`));
+    const added = ready.filter((f) => !have.has(`${f.name}:${f.size}`)).map((file) => ({ file, url: URL.createObjectURL(file) }));
+    const all = [...chosen, ...added];
+    const kept = all.slice(0, MAX_PHOTOS);
+    all.slice(MAX_PHOTOS).forEach((p) => URL.revokeObjectURL(p.url));
+    applyPhotos(kept, all.length > MAX_PHOTOS ? `. Up to ${MAX_PHOTOS} at a time; add the rest after saving.` : ". Tap Add photos again to add more.");
     setPreparing(false);
   }
+
+  const removePhoto = (i: number) => {
+    URL.revokeObjectURL(chosen[i].url);
+    applyPhotos(chosen.filter((_, j) => j !== i));
+  };
+  const makeMain = (i: number) => applyPhotos([chosen[i], ...chosen.filter((_, j) => j !== i)]);
 
   const chooseMain = (id: string) => {
     setMainId(id);
@@ -98,30 +114,63 @@ export function ProductForm({ product, categories, defaultCategoryId, action, co
         {/* 1. Photos */}
         <Section title={product ? "Add more photos" : "Photos"} step={1}>
           <div className="sm:col-span-2">
-            <input
-              ref={fileInput}
-              name="images"
-              type="file"
-              accept="image/jpeg,image/png,image/webp,image/avif"
-              multiple
-              onChange={(e) => onPhotos(e.currentTarget)}
-              className="block w-full cursor-pointer rounded-2xl border-2 border-dashed border-line bg-mist p-6 text-base file:mr-4 file:rounded-lg file:border-0 file:bg-plum file:px-4 file:py-2.5 file:text-white"
-            />
+            <label
+              onDragOver={(e) => e.preventDefault()}
+              onDrop={(e) => {
+                e.preventDefault();
+                if (!fileInput.current || !e.dataTransfer.files.length) return;
+                fileInput.current.files = e.dataTransfer.files;
+                onPhotos(fileInput.current);
+              }}
+              className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-line bg-mist p-6 text-center hover:border-plum"
+            >
+              <span className="inline-flex items-center gap-2 rounded-lg bg-plum px-4 py-2.5 font-medium text-white">
+                <ImagePlus className="size-5" /> {chosen.length ? "Add more photos" : "Add photos"}
+              </span>
+              <span className="text-sm text-muted">Choose one or many at a time, or drag them here</span>
+              <input
+                ref={fileInput}
+                name="images"
+                type="file"
+                accept="image/jpeg,image/png,image/webp,image/avif"
+                multiple
+                onChange={(e) => onPhotos(e.currentTarget)}
+                aria-label="Add photos"
+                className="sr-only"
+              />
+            </label>
             <p className="mt-2 text-sm text-muted">
-              Tap to choose photos, or drag them here. Up to {MAX_PHOTOS} at a time. The first photo becomes the main photo. Portrait photos look best.
+              Up to {MAX_PHOTOS} photos at a time. {product ? "New photos are added after the existing ones." : "The first photo is the main photo."} Portrait
+              photos look best.
             </p>
             {photoNote && (
               <p className="mt-1 text-sm font-medium text-plum" role="status">
                 {photoNote}
               </p>
             )}
-            {previews.length > 0 && (
-              <div className="mt-3 flex flex-wrap gap-2">
-                {previews.map((src) => (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img key={src} src={src} alt="" className="h-28 w-20 rounded-xl object-cover" />
+            {chosen.length > 0 && (
+              <ul className="mt-3 flex flex-wrap gap-3">
+                {chosen.map((p, i) => (
+                  <li key={p.url} className="relative w-24">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={p.url} alt={`Photo ${i + 1}`} className="h-32 w-24 rounded-xl object-cover" />
+                    {i === 0 && !product && <span className="absolute top-1.5 left-1.5 rounded-full bg-plum px-2 py-0.5 text-xs text-white">Main</span>}
+                    <button
+                      type="button"
+                      onClick={() => removePhoto(i)}
+                      aria-label={`Remove photo ${i + 1}`}
+                      className="absolute top-1 right-1 grid size-7 cursor-pointer place-items-center rounded-full bg-white/95 text-ink shadow hover:text-danger"
+                    >
+                      <X className="size-4" />
+                    </button>
+                    {i > 0 && !product && (
+                      <button type="button" onClick={() => makeMain(i)} className="mt-1 w-full cursor-pointer text-xs text-plum underline hover:text-ink">
+                        Make main
+                      </button>
+                    )}
+                  </li>
                 ))}
-              </div>
+              </ul>
             )}
           </div>
         </Section>
