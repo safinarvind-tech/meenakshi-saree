@@ -24,9 +24,7 @@ const sortRows = (rows: Row[]) => [...rows].sort((a, b) => sizeRank(a.label) - s
  * Sends "sizes" as JSON plus one file field per new photo ("sizeImage:<key>"); the server checks everything again.
  */
 export function SizesEditor({ initial, onTotal }: { initial: SizeOption[]; onTotal: (total: number | null) => void }) {
-  const [rows, setRows] = useState<Row[]>(() =>
-    initial.map((z) => ({ key: newKey(), label: z.label, stock: String(z.stock), image: z.image, preview: null })),
-  );
+  const [rows, setRows] = useState<Row[]>(() => initial.map((z) => ({ key: newKey(), label: z.label, stock: String(z.stock), image: z.image, preview: null })));
   const [own, setOwn] = useState("");
   const [note, setNote] = useState("");
 
@@ -41,7 +39,7 @@ export function SizesEditor({ initial, onTotal }: { initial: SizeOption[]; onTot
     if (has(label)) return setNote(`${label} is already added.`);
     if (rows.length >= MAX_SIZES) return setNote(`Up to ${MAX_SIZES} sizes.`);
     setNote("");
-    commit(sortRows([...rows, { key: newKey(), label, stock: "0", image: null, preview: null }]));
+    commit(sortRows([...rows, { key: newKey(), label, stock: "1", image: null, preview: null }]));
   };
   const update = (key: string, change: Partial<Row>) => commit(rows.map((r) => (r.key === key ? { ...r, ...change } : r)));
 
@@ -63,8 +61,8 @@ export function SizesEditor({ initial, onTotal }: { initial: SizeOption[]; onTot
       <input type="hidden" name="sizesShown" value="1" />
       <input type="hidden" name="sizes" value={JSON.stringify(value)} />
       <p className="-mt-2 text-sm text-muted">
-        For kurtis, shirts and other clothes. Tap the sizes you have, then enter how many pieces of each. A photo for a size is optional: customers see it when they pick
-        that size. Leave empty for products without sizes, like sarees.
+        For kurtis, shirts and other clothes. Tap the sizes you have, then enter how many pieces of each. A photo for a size is optional: customers see it when
+        they pick that size. Leave empty for products without sizes, like sarees.
       </p>
 
       <div className="flex flex-wrap gap-2" role="group" aria-label="Add a size">
@@ -127,8 +125,9 @@ export function SizesEditor({ initial, onTotal }: { initial: SizeOption[]; onTot
                       onChange={(e) => update(r.key, { stock: e.target.value.replace(/\D/g, "").slice(0, 6) })}
                       inputMode="numeric"
                       aria-label={`Stock of size ${r.label}`}
-                      className="field w-20 py-2"
+                      className={`field w-20 py-2 ${(Number(r.stock) || 0) === 0 ? "border-amber-400 bg-amber-50" : ""}`}
                     />
+                    {(Number(r.stock) || 0) === 0 && <span className="text-xs font-medium text-amber-700">Sold out</span>}
                   </label>
                   <div className="flex items-center gap-2">
                     {photo && (
@@ -147,7 +146,11 @@ export function SizesEditor({ initial, onTotal }: { initial: SizeOption[]; onTot
                       />
                     </label>
                     {r.image && !r.preview && (
-                      <button type="button" onClick={() => update(r.key, { image: null })} className="cursor-pointer text-sm text-muted underline hover:text-danger">
+                      <button
+                        type="button"
+                        onClick={() => update(r.key, { image: null })}
+                        className="cursor-pointer text-sm text-muted underline hover:text-danger"
+                      >
                         Remove photo
                       </button>
                     )}
@@ -167,6 +170,11 @@ export function SizesEditor({ initial, onTotal }: { initial: SizeOption[]; onTot
           <p className="text-sm text-muted">
             Total stock: <b className="text-ink">{total}</b> pieces. This becomes the product&apos;s stock.
           </p>
+          {total === 0 && (
+            <p className="rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-900 ring-1 ring-amber-200" role="alert">
+              Every size has 0 pieces, so this product will show as <b>Sold out</b> in the shop. Enter how many pieces you have of each size.
+            </p>
+          )}
         </>
       )}
     </div>

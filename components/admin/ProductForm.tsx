@@ -301,6 +301,7 @@ export function ProductForm({ product, categories, defaultCategoryId, action, co
                 <p className="rounded-2xl border border-line bg-mist px-4 py-3">
                   <b>{sizeTotal}</b> <span className="text-sm text-muted">pieces, the total of the sizes</span>
                 </p>
+                {sizeTotal === 0 && <p className="mt-1 text-sm text-amber-700">Shows as Sold out until a size has stock.</p>}
               </div>
             ) : (
               <F label="Stock" name="stock" error={err("stock")}>

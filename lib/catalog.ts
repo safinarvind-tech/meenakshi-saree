@@ -213,18 +213,19 @@ async function cachedSearch(f: ShopFilters) {
   return { items, total, page, pages: Math.max(1, Math.ceil(total / PAGE_SIZE)) };
 }
 
-/** Distinct filter values for the shop sidebar. */
-export async function getFilterOptions() {
+/** Distinct filter values for the shop sidebar: only those of the category being viewed (and its sub-categories). */
+export async function getFilterOptions(category?: string) {
   await connection();
-  return cachedFilterOptions();
+  return cachedFilterOptions(category ?? "");
 }
-async function cachedFilterOptions() {
+async function cachedFilterOptions(category: string) {
   "use cache";
   cacheTag(CATALOG_TAG);
   cacheLife("minutes");
+  const inCategory: Prisma.ProductWhereInput = category ? { category: { OR: [{ slug: category }, { parent: { slug: category } }] } } : {};
   const [colours, occasions] = await Promise.all([
-    db.product.findMany({ where: { status: SHOWN, colour: { not: null } }, distinct: ["colour"], select: { colour: true } }),
-    db.product.findMany({ where: { status: SHOWN, occasion: { not: null } }, distinct: ["occasion"], select: { occasion: true } }),
+    db.product.findMany({ where: { status: SHOWN, colour: { not: null }, ...inCategory }, distinct: ["colour"], select: { colour: true } }),
+    db.product.findMany({ where: { status: SHOWN, occasion: { not: null }, ...inCategory }, distinct: ["occasion"], select: { occasion: true } }),
   ]);
   return {
     colours: colours.map((c) => c.colour!).sort(),

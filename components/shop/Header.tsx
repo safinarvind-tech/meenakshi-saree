@@ -160,7 +160,7 @@ function SearchBox({ id, autoFocus, inputRef }: { id: string; autoFocus?: boolea
   return (
     <form action="/shop" role="search" className="flex border border-line bg-white focus-within:border-plum">
       <label htmlFor={id} className="sr-only">
-        Search sarees
+        Search the shop
       </label>
       <input
         ref={inputRef}
@@ -169,7 +169,7 @@ function SearchBox({ id, autoFocus, inputRef }: { id: string; autoFocus?: boolea
         type="search"
         enterKeyHint="search"
         autoFocus={autoFocus}
-        placeholder="Search sarees, colours, weaves"
+        placeholder="Search sarees, kurtis, shirts, colours"
         className="h-12 min-w-0 flex-1 bg-white px-4 text-base text-ink outline-none"
       />
       <button aria-label="Search" className="grid w-12 shrink-0 cursor-pointer place-items-center text-plum">
@@ -285,14 +285,26 @@ export function Header({ links = navLinks() }: { links?: NavLink[] }) {
           >
             <MobileLinks links={links} linkClass={`${navText} block py-4 text-[13px] text-ink`} activeClass="text-plum!" onNavigate={close} />
             <div className="mt-5 grid gap-2 sm:grid-cols-2">
-              <Link href="/video-call" onClick={close} className={`${navText} flex min-h-12 items-center justify-center gap-2 bg-plum px-4 font-medium text-white`}>
+              <Link
+                href="/video-call"
+                onClick={close}
+                className={`${navText} flex min-h-12 items-center justify-center gap-2 bg-plum px-4 font-medium text-white`}
+              >
                 <Video className="size-4" strokeWidth={1.6} /> Book a video call
               </Link>
-              <Link href="/contact" onClick={close} className={`${navText} flex min-h-12 items-center justify-center gap-2 border border-ink px-4 font-medium text-ink`}>
+              <Link
+                href="/contact"
+                onClick={close}
+                className={`${navText} flex min-h-12 items-center justify-center gap-2 border border-ink px-4 font-medium text-ink`}
+              >
                 <MessageCircle className="size-4" strokeWidth={1.6} /> Contact us
               </Link>
             </div>
-            <Link href="/account" onClick={close} className={`${navText} mt-2 flex min-h-12 items-center justify-center gap-2 border border-line px-4 font-medium text-ink`}>
+            <Link
+              href="/account"
+              onClick={close}
+              className={`${navText} mt-2 flex min-h-12 items-center justify-center gap-2 border border-line px-4 font-medium text-ink`}
+            >
               <UserRound className="size-4" strokeWidth={1.6} /> My account · Log in
             </Link>
             <Link href="/blog" onClick={close} className="mt-4 self-center py-2 text-sm text-muted underline underline-offset-4">

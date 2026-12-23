@@ -82,7 +82,7 @@ async function ShopContent({ searchParams }: { searchParams: Promise<SP> }) {
   if (soon) return <ComingSoon title={soon.title} />;
   // "Sarees" in the menu means every saree, unless the shop creates a "Sarees" category
   const f = !known && requested.category === "sarees" ? { ...requested, category: undefined } : requested;
-  const [result, options] = await Promise.all([searchProducts(f), getFilterOptions()]);
+  const [result, options] = await Promise.all([searchProducts(f), getFilterOptions(f.category)]);
   const current = categories.find((c) => c.slug === f.category);
   const mains = categories.filter((c) => !c.parentId);
   const main = current ? (current.parentId ? categories.find((c) => c.id === current.parentId) : current) : undefined;
@@ -99,17 +99,23 @@ async function ShopContent({ searchParams }: { searchParams: Promise<SP> }) {
       <div className="mb-6 flex flex-col justify-between gap-4 sm:mb-8 sm:gap-5 lg:flex-row lg:items-end">
         <div>
           <h1 className="h-display text-3xl leading-none sm:text-5xl">
-            {current ? current.name : f.q ? <>Results for “{f.q}”</> : requested.category === "sarees" ? <>Sarees</> : <>All sarees</>}
+            {current ? current.name : f.q ? <>Results for “{f.q}”</> : requested.category === "sarees" ? <>Sarees</> : <>Shop all</>}
           </h1>
           <p className="mt-2 text-base text-muted sm:mt-3 sm:text-base">
-            {current?.description ?? "Handwoven silks, sourced directly from weaver families."} · {result.total}{" "}
-            {!main || main.slug === "sarees" ? (result.total === 1 ? "saree" : "sarees") : result.total === 1 ? "item" : "items"}
+            {current?.description ||
+              main?.description ||
+              (main && main.slug !== "sarees"
+                ? "Chosen with care at our Mylapore store."
+                : !main && !requested.category
+                  ? "Sarees, kurtis, women's and men's wear from our Mylapore store."
+                  : "Handwoven silks, sourced directly from weaver families.")}{" "}
+            · {result.total} {!main || main.slug === "sarees" ? (result.total === 1 ? "saree" : "sarees") : result.total === 1 ? "item" : "items"}
           </p>
         </div>
         <form action="/shop" className="flex w-full max-w-md gap-2" role="search">
           {f.category ? <input type="hidden" name="category" value={f.category} /> : null}
           <label htmlFor="q" className="sr-only">
-            Search sarees
+            Search
           </label>
           <input id="q" name="q" defaultValue={f.q} placeholder="Search colour, weave, fabric…" className="field" type="search" enterKeyHint="search" />
           <button className="btn-primary shrink-0 px-4" aria-label="Search">
