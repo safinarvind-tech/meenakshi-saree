@@ -39,7 +39,7 @@ COPY --from=build --chown=node:node /app/public ./public
 
 COPY --from=migrate /migrate/node_modules /migrate/node_modules
 COPY prisma /migrate/prisma
-COPY prisma.config.ts scripts/create-admin.mjs scripts/docker-start.sh /migrate/
+COPY prisma.config.ts scripts/create-admin.mjs scripts/docker-start.sh scripts/move-to-server.mjs /migrate/
 
 # Uploaded product photos live here when Supabase Storage is not configured:
 # on a VPS (Coolify), mount a persistent volume at /app/storage.

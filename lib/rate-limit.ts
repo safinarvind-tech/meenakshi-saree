@@ -26,15 +26,14 @@ export async function clearRateLimit(key: string) {
 /**
  * The visitor's IP address. Behind Cloudflare, cf-connecting-ip is set by Cloudflare and cannot be faked;
  * otherwise use the last address the hosting proxy added.
+ * On a server with no Cloudflare in front (e.g. a VPS behind Coolify's proxy), visitors could send their own
+ * cf-connecting-ip, so set CLIENT_IP_HEADER to the one header that proxy sets itself (x-real-ip for Coolify).
  */
 export async function clientIp() {
   const h = await headers();
-  return (
-    h.get("cf-connecting-ip") ??
-    h.get("x-real-ip") ??
-    h.get("x-forwarded-for")?.split(",").at(-1)?.trim() ??
-    "unknown"
-  );
+  const only = process.env.CLIENT_IP_HEADER?.trim().toLowerCase();
+  if (only) return h.get(only)?.split(",").at(-1)?.trim() || "unknown";
+  return h.get("cf-connecting-ip") ?? h.get("x-real-ip") ?? h.get("x-forwarded-for")?.split(",").at(-1)?.trim() ?? "unknown";
 }
 
 export const TOO_MANY = "Too many attempts. Please wait a few minutes and try again.";
