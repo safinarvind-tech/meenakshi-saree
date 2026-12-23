@@ -28,6 +28,9 @@ if (!process.argv.includes("--yes")) {
 
 const old = new pg.Client({ connectionString: OLD });
 const db = new pg.Client({ connectionString: NEW });
+// A dropped connection is reported by the query that needed it; don't let it crash the run on its own
+old.on("error", (e) => console.log(`(old database connection closed: ${e.message})`));
+db.on("error", (e) => console.log(`(new database connection closed: ${e.message})`));
 await old.connect();
 await db.connect();
 const q = (c, sql, params) => c.query(sql, params).then((r) => r.rows);
@@ -67,6 +70,8 @@ for (const s of await q(
   await db.query(`select setval($1, coalesce((select max(${ident(s.col)}) from ${ident(s.tbl)}), 0) + 1, false)`, [ident(s.seq)]);
 }
 await db.query("commit");
+// Done with the old database: close it now, so a sleeping Neon (it suspends idle databases) can't stop the run later
+await old.end();
 
 // ---------- 2. Photos: find every Supabase photo link in any text or JSON column
 const columns = await q(
@@ -140,5 +145,4 @@ console.log(
     ? "\nALL DONE. Remove SUPABASE_URL and SUPABASE_SECRET_KEY from the app's settings in Coolify and redeploy."
     : "\nFinished with warnings (see above).",
 );
-await old.end();
 await db.end();
