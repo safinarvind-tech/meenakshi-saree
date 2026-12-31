@@ -1,4 +1,5 @@
 import {
+  BadgeCheck,
   Boxes,
   FileText,
   FolderTree,
@@ -38,6 +39,7 @@ export const WEBSITE_EDIT_MENU: MenuItem[] = [
   { href: "/admin/support", label: "Customer support", icon: LifeBuoy },
   { href: "/admin/stories", label: "Customer stories", icon: MessageSquareQuote },
   { href: "/admin/store", label: "Store details", icon: Store },
+  { href: "/admin/product-badges", label: "Product badges", icon: BadgeCheck },
   { href: "/admin/seo", label: "SEO", icon: Globe },
   { href: "/admin/coupons", label: "Coupons", icon: Tag },
 ];

@@ -2,12 +2,12 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { BadgeCheck, RotateCcw, Truck, Video } from "lucide-react";
 import { getProductBySlug, getRelatedProducts } from "@/lib/catalog";
 import { formatINR } from "@/lib/format";
 import { readDetails } from "@/lib/product-details";
 import { readOptions } from "@/lib/pricing";
-import { getCommonSeo, keywordList } from "@/lib/pages";
+import { getCommonSeo, getProductBadges, keywordList } from "@/lib/pages";
+import { BadgeIcon } from "@/components/shop/BadgeIcon";
 import { Gallery } from "@/components/shop/Gallery";
 import { AddToBag } from "@/components/shop/AddToBag";
 import { ProductCard, ProductGridSkeleton } from "@/components/shop/ProductCard";
@@ -39,7 +39,7 @@ export default function ProductPage({ params }: PageProps<"/product/[slug]">) {
 
 async function ProductContent({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const [product, seo] = await Promise.all([getProductBySlug(slug), getCommonSeo()]);
+  const [product, seo, badges] = await Promise.all([getProductBySlug(slug), getCommonSeo(), getProductBadges()]);
   if (!product) notFound();
   const soldOut = product.status === "SOLD_OUT" || product.stock <= 0;
   // Size photos join the gallery, so choosing a size can show its photo
@@ -154,23 +154,26 @@ async function ProductContent({ params }: { params: Promise<{ slug: string }> })
             />
           </div>
 
-          <ul className="mt-8 grid grid-cols-2 gap-3 rounded-2xl bg-white p-5 text-sm sm:p-6 sm:text-base">
-            <li className="flex items-center gap-2.5 sm:gap-3">
-              <BadgeCheck className="size-5 shrink-0 text-gold" /> Silk Mark certified
-            </li>
-            <li className="flex items-center gap-2.5 sm:gap-3">
-              <Truck className="size-5 shrink-0 text-gold" /> Free shipping above ₹5,000
-            </li>
-            <li className="flex items-center gap-2.5 sm:gap-3">
-              <RotateCcw className="size-5 shrink-0 text-gold" /> 7-day exchange
-            </li>
-            <li className="flex items-center gap-2.5 sm:gap-3">
-              <Video className="size-5 shrink-0 text-gold" />
-              <Link href="/video-call" className="underline underline-offset-4">
-                See it on video call
-              </Link>
-            </li>
-          </ul>
+          {badges.length > 0 && (
+            <ul className="mt-8 grid grid-cols-2 gap-3 rounded-2xl bg-white p-5 text-sm sm:p-6 sm:text-base">
+              {badges.map((b, i) => (
+                <li key={i} className="flex items-center gap-2.5 sm:gap-3">
+                  <BadgeIcon icon={b.icon} className="size-5 shrink-0 text-gold" />
+                  {b.link ? (
+                    <Link
+                      href={b.link}
+                      className="underline underline-offset-4"
+                      {...(b.link.startsWith("/") ? {} : { target: "_blank", rel: "noopener noreferrer" })}
+                    >
+                      {b.text}
+                    </Link>
+                  ) : (
+                    b.text
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
 
           {details.length > 0 && (
             <dl className="mt-8 divide-y divide-line border-y border-line">

@@ -4,6 +4,7 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { CATALOG_TAG } from "@/lib/catalog";
 import { NAME_FONT_KEYS } from "@/lib/name-font-keys";
+import { BADGE_ICON_KEYS } from "@/lib/badge-icons";
 
 /**
  * Editable page text for Our Story and Our Store (Admin → Pages).
@@ -323,3 +324,30 @@ export const keywordList = (keywords: string) =>
     .split(/[,\n]/)
     .map((k) => k.trim())
     .filter(Boolean);
+
+/**
+ * The small badges box on every product page (Silk Mark, shipping, exchange, video call).
+ * Edited in Admin → Website edit → Product badges. An empty list hides the box.
+ */
+const badgeLink = z
+  .string()
+  .trim()
+  .max(300)
+  .refine((v) => v === "" || v.startsWith("/") || /^https:\/\//i.test(v), "A link must start with / (a page on this site) or https://");
+export const badgesSchema = z.object({
+  items: z
+    .array(z.object({ icon: z.enum(BADGE_ICON_KEYS), text: text(60).min(1, "Each badge needs some text."), link: badgeLink.default("") }))
+    .max(6, "Up to 6 badges."),
+});
+export type ProductBadge = z.infer<typeof badgesSchema>["items"][number];
+export const BADGES_DEFAULT: ProductBadge[] = [
+  { icon: "certified", text: "Silk Mark certified", link: "" },
+  { icon: "truck", text: "Free shipping above ₹5,000", link: "" },
+  { icon: "exchange", text: "7-day exchange", link: "" },
+  { icon: "video", text: "See it on video call", link: "/video-call" },
+];
+
+export async function getProductBadges(): Promise<ProductBadge[]> {
+  await connection();
+  return (await read("product-badges", badgesSchema, { items: BADGES_DEFAULT })).items;
+}
