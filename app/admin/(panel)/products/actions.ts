@@ -7,6 +7,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { requireAdmin } from "@/lib/session";
+import { nextSku } from "@/lib/sku";
 import { rupeesToPaise, slugify } from "@/lib/format";
 import { deleteMedia, saveProductImage } from "@/lib/storage";
 import { MAX_SIZES } from "@/lib/sizes";
@@ -120,14 +121,17 @@ function fieldErrors(error: z.ZodError) {
   return errors;
 }
 
-/** Next free code like SM-0016, used when the SKU is left empty. */
-async function nextSku() {
-  let n = (await db.product.count()) + 1;
-  for (;;) {
-    const sku = `SM-${String(n).padStart(4, "0")}`;
-    if (!(await db.product.findUnique({ where: { sku }, select: { id: true } }))) return sku;
-    n++;
-  }
+/** Whether a duplicate-value error is about this field (the database driver names the clashing index, e.g. Product_sku_key). */
+function clashOn(e: Prisma.PrismaClientKnownRequestError, field: string) {
+  return JSON.stringify(e.meta ?? {})
+    .toLowerCase()
+    .includes(field.toLowerCase());
+}
+
+/** A fresh unique stock code for the chosen category, shown in the product form. */
+export async function suggestSku(categoryId: string): Promise<string> {
+  await requireAdmin(["OWNER", "MANAGER"]);
+  return nextSku(categoryId || null);
 }
 
 async function uploadImages(productId: string, files: File[], startOrder: number) {
@@ -313,21 +317,36 @@ export async function saveProduct(productId: string | null, _prev: ProductFormSt
       await uploadImages(id, files, count);
     } else {
       const { categoryId, ...rest } = data;
-      const created = await db.product.create({
-        data: {
-          ...(rest as Omit<Prisma.ProductCreateInput, "sku">),
-          sku: data.sku ?? (await nextSku()),
-          ...(categoryId ? { category: { connect: { id: categoryId } } } : {}),
-        },
-      });
-      id = created.id;
+      // A code the form filled in by itself may have been taken meanwhile (two people adding at once): make a fresh one.
+      const auto = !data.sku || formData.get("skuAuto") === "1";
+      let sku = data.sku ?? (await nextSku(categoryId));
+      for (let tries = 0; ; tries++) {
+        try {
+          const created = await db.product.create({
+            data: {
+              ...(rest as Omit<Prisma.ProductCreateInput, "sku">),
+              sku,
+              ...(categoryId ? { category: { connect: { id: categoryId } } } : {}),
+            },
+          });
+          id = created.id;
+          break;
+        } catch (e) {
+          const skuTaken = e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002" && clashOn(e, "sku");
+          if (!auto || !skuTaken || tries >= 4) throw e;
+          sku = await nextSku(categoryId);
+        }
+      }
       await uploadImages(id, files, 0);
     }
     if (sized.sizes) await saveSizes(id, sized.sizes, formData);
   } catch (e) {
     if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") {
-      const target = String(e.meta?.target ?? "");
-      return { errors: target.includes("sku") ? { sku: "This SKU is already used." } : { slug: "This web address is already used." } };
+      return {
+        errors: clashOn(e, "sku")
+          ? { sku: "This stock code is already used by another product. Change it, or press New code." }
+          : { slug: "This web address is already used." },
+      };
     }
     if (e instanceof Error && e.message.includes("image")) return { error: e.message };
     throw e;
@@ -384,7 +403,9 @@ async function removeProducts(ids: string[]) {
   if (remove.length) {
     const images = [
       ...(await db.productImage.findMany({ where: { productId: { in: remove } }, select: { url: true } })),
-      ...(await db.productSize.findMany({ where: { productId: { in: remove }, image: { not: null } }, select: { image: true } })).map((z) => ({ url: z.image! })),
+      ...(await db.productSize.findMany({ where: { productId: { in: remove }, image: { not: null } }, select: { image: true } })).map((z) => ({
+        url: z.image!,
+      })),
     ];
     await db.product.deleteMany({ where: { id: { in: remove } } });
     await Promise.all(images.map((i) => deleteMedia(i.url).catch(() => undefined)));

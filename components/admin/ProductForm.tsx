@@ -1,9 +1,9 @@
 "use client";
 
 import { startTransition, useActionState, useEffect, useRef, useState } from "react";
-import { ImagePlus, X } from "lucide-react";
+import { ImagePlus, RefreshCw, X } from "lucide-react";
 import type { Category, Product } from "@/generated/prisma/client";
-import type { ProductFormState } from "@/app/admin/(panel)/products/actions";
+import { suggestSku, type ProductFormState } from "@/app/admin/(panel)/products/actions";
 import { compressImage } from "@/lib/compress-image";
 import { readDetails } from "@/lib/product-details";
 import { productType } from "@/lib/product-types";
@@ -50,6 +50,38 @@ export function ProductForm({ product, categories, defaultCategoryId, action, co
   const main = mains.find((m) => m.id === mainId);
   const subs = categories.filter((c) => c.parentId === mainId);
   const type = productType(main?.slug);
+
+  // Stock code: a new product gets a unique one by itself as soon as a category is chosen.
+  const [sku, setSku] = useState(product?.sku ?? "");
+  const [skuAuto, setSkuAuto] = useState(!product); // true while the code is the one made for you
+  const [skuBusy, setSkuBusy] = useState(false);
+  const makeSku = async (forCategory: string) => {
+    setSkuBusy(true);
+    try {
+      setSku(await suggestSku(forCategory));
+      setSkuAuto(true);
+    } catch {
+      // Leave the box as it is; an empty code still gets one when saving.
+    } finally {
+      setSkuBusy(false);
+    }
+  };
+  // New product: a new category gives a new code, unless you typed your own
+  const pickCategory = (id: string) => {
+    setCategoryId(id);
+    if (!product && skuAuto) void makeSku(id);
+  };
+  // Opened from a category's "Add product": make its code straight away
+  useEffect(() => {
+    if (product || !startCategory) return;
+    let live = true;
+    suggestSku(startCategory.id)
+      .then((code) => live && setSku((now) => now || code))
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [product, startCategory]);
 
   const [swatch, setSwatch] = useState(product?.colourHex ?? "");
   // With sizes, the stock is the total of the size stocks
@@ -98,7 +130,7 @@ export function ProductForm({ product, categories, defaultCategoryId, action, co
 
   const chooseMain = (id: string) => {
     setMainId(id);
-    setCategoryId(id); // "General" until a sub-category is picked
+    pickCategory(id); // "General" until a sub-category is picked
   };
 
   return (
@@ -180,8 +212,35 @@ export function ProductForm({ product, categories, defaultCategoryId, action, co
           <F label="Product name" name="name" error={err("name")} className="sm:col-span-2">
             <input id="name" name="name" defaultValue={product?.name} required className="field" placeholder="Arakku Red Korvai Kanjivaram" />
           </F>
-          <F label="Stock code (SKU), optional" name="sku" error={err("sku")} className="sm:col-span-2">
-            <input id="sku" name="sku" defaultValue={product?.sku} className="field" placeholder="Leave empty to create one, e.g. SM-0016" />
+          <F label="Stock code (SKU)" name="sku" error={err("sku")} className="sm:col-span-2">
+            <div className="flex gap-2">
+              <input
+                id="sku"
+                name="sku"
+                value={sku}
+                onChange={(e) => {
+                  setSku(e.target.value.toUpperCase());
+                  setSkuAuto(false);
+                }}
+                className="field flex-1 font-mono"
+                placeholder={skuBusy ? "Making a code…" : "Made for you when you choose a category"}
+              />
+              <button
+                type="button"
+                onClick={() => makeSku(categoryId)}
+                disabled={skuBusy}
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-2xl border border-line bg-white px-4 text-sm transition hover:border-plum disabled:opacity-50"
+              >
+                <RefreshCw size={15} className={skuBusy ? "animate-spin" : undefined} aria-hidden />
+                New code
+              </button>
+            </div>
+            {!product && skuAuto && <input type="hidden" name="skuAuto" value="1" />}
+            <p className="mt-1.5 text-sm text-muted">
+              {product
+                ? "Each product has its own code. Press New code to replace it, or type your own."
+                : "Made automatically and never repeated. You can type your own instead."}
+            </p>
           </F>
           <F label="Description" name="description" error={err("description")} className="sm:col-span-2">
             <textarea id="description" name="description" defaultValue={product?.description} rows={5} className="field" />
@@ -212,7 +271,7 @@ export function ProductForm({ product, categories, defaultCategoryId, action, co
           <input type="hidden" name="categoryId" value={categoryId} />
           {main && subs.length > 0 && (
             <F label={`${main.name} category`} name="subCategory" className="sm:col-span-2">
-              <select id="subCategory" value={categoryId} onChange={(e) => setCategoryId(e.target.value)} className="field">
+              <select id="subCategory" value={categoryId} onChange={(e) => pickCategory(e.target.value)} className="field">
                 <option value={main.id}>General {main.name.toLowerCase()}</option>
                 {subs.map((c) => (
                   <option key={c.id} value={c.id}>
