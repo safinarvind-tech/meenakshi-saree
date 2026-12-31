@@ -14,6 +14,7 @@ import { MAX_SIZES } from "@/lib/sizes";
 import { Prisma } from "@/generated/prisma/client";
 import { detailsToText, MAX_DETAIL_ROWS, type DetailRow } from "@/lib/product-details";
 import { MAX_OPTIONS, type ProductOptions } from "@/lib/pricing";
+import { badgesSchema } from "@/lib/pages";
 
 export type ProductFormState = { error?: string; errors?: Record<string, string>; saved?: boolean };
 
@@ -126,6 +127,23 @@ function clashOn(e: Prisma.PrismaClientKnownRequestError, field: string) {
   return JSON.stringify(e.meta ?? {})
     .toLowerCase()
     .includes(field.toLowerCase());
+}
+
+/** This product's badges box: undefined = form didn't send it (keep), DbNull = use the common badges, [] = hidden, or its own list. */
+function parseBadges(formData: FormData): { value?: Prisma.InputJsonValue | typeof Prisma.DbNull; error?: string } {
+  const mode = formData.get("badgeMode");
+  if (mode == null) return {};
+  if (mode === "common") return { value: Prisma.DbNull };
+  if (mode === "hidden") return { value: [] };
+  let raw: unknown;
+  try {
+    raw = JSON.parse(String(formData.get("badges") ?? "[]"));
+  } catch {
+    return { error: "The badges could not be read. Please reload the page and try again." };
+  }
+  const parsed = badgesSchema.safeParse({ items: raw });
+  if (!parsed.success) return { error: `Badges: ${parsed.error.issues[0].message}` };
+  return { value: parsed.data.items };
 }
 
 /** A fresh unique stock code for the chosen category, shown in the product form. */
@@ -294,11 +312,14 @@ export async function saveProduct(productId: string | null, _prev: ProductFormSt
   }
   const opts = parseOptions(formData.get("options"));
   if (opts.error) return { error: opts.error };
+  const badges = parseBadges(formData);
+  if (badges.error) return { error: badges.error };
 
   const data = {
     ...d,
     ...detailData,
     ...(opts.options ? { options: opts.options } : {}),
+    ...(badges.value !== undefined ? { trustBadges: badges.value } : {}),
     sku: d.sku || undefined, // empty: keep the current code, or create one for a new product
     slug: slugify(d.slug || d.name),
     featured: formData.get("featured") === "on",

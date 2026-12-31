@@ -13,6 +13,9 @@ import { OptionsEditor } from "./OptionsEditor";
 import { ColourLinks, HomeSectionToggles, type ColourPick, type SectionToggle } from "./ProductExtras";
 import { SizesEditor } from "./SizesEditor";
 import type { SizeOption } from "@/lib/sizes";
+import type { ProductBadge } from "@/lib/pages";
+import { BadgeList } from "./BadgesEditor";
+import { BadgeIcon } from "@/components/shop/BadgeIcon";
 
 const MAX_PHOTOS = 15;
 
@@ -29,11 +32,13 @@ type Props = {
   sections: SectionToggle[];
   /** Sizes saved on this product (empty for a new product or one without sizes). */
   sizes: SizeOption[];
+  /** The common badges (Admin → Product badges), used unless this product has its own. */
+  commonBadges: ProductBadge[];
 };
 
 const rupees = (paise?: number | null) => (paise == null ? "" : String(paise / 100));
 
-export function ProductForm({ product, categories, defaultCategoryId, action, colourProducts, colourLinked, sections, sizes }: Props) {
+export function ProductForm({ product, categories, defaultCategoryId, action, colourProducts, colourLinked, sections, sizes, commonBadges }: Props) {
   const [state, formAction, pending] = useActionState(action, {});
   // Photos chosen so far: each pick adds to the list (phones often let you pick only one photo at a time)
   const [chosen, setChosen] = useState<{ file: File; url: string }[]>([]);
@@ -82,6 +87,11 @@ export function ProductForm({ product, categories, defaultCategoryId, action, co
       live = false;
     };
   }, [product, startCategory]);
+
+  // Badges box: the common badges, this product's own, or hidden
+  const savedBadges = Array.isArray(product?.trustBadges) ? (product.trustBadges as ProductBadge[]) : null;
+  const [badgeMode, setBadgeMode] = useState<"common" | "own" | "hidden">(savedBadges == null ? "common" : savedBadges.length ? "own" : "hidden");
+  const [ownBadges, setOwnBadges] = useState<ProductBadge[]>(savedBadges?.length ? savedBadges : commonBadges);
 
   const [swatch, setSwatch] = useState(product?.colourHex ?? "");
   // With sizes, the stock is the total of the size stocks
@@ -372,6 +382,67 @@ export function ProductForm({ product, categories, defaultCategoryId, action, co
         {/* 8. Homepage */}
         <Section title="Show on the homepage" step={mainId ? 8 : 5}>
           <HomeSectionToggles sections={sections} />
+        </Section>
+
+        {/* 9. Badges */}
+        <Section title="Badges on this product page" step={mainId ? 9 : 6}>
+          <div className="space-y-4 sm:col-span-2">
+            <input type="hidden" name="badgeMode" value={badgeMode} />
+            <input type="hidden" name="badges" value={JSON.stringify(ownBadges)} />
+            <div className="grid gap-2 sm:grid-cols-3">
+              {(
+                [
+                  ["common", "Common badges", "The same as every product"],
+                  ["own", "Own badges", "Only for this product"],
+                  ["hidden", "Hide badges", "No badges box"],
+                ] as const
+              ).map(([value, title, text]) => (
+                <label
+                  key={value}
+                  className={`cursor-pointer rounded-2xl border p-4 ${badgeMode === value ? "border-plum bg-plum/5 ring-1 ring-plum" : "border-line bg-white"}`}
+                >
+                  <input
+                    type="radio"
+                    name="badgeModePick"
+                    value={value}
+                    checked={badgeMode === value}
+                    onChange={() => setBadgeMode(value)}
+                    className="sr-only"
+                  />
+                  <span className="block font-medium">{title}</span>
+                  <span className="block text-sm text-muted">{text}</span>
+                </label>
+              ))}
+            </div>
+            {badgeMode === "common" &&
+              (commonBadges.length ? (
+                <ul className="grid gap-2 rounded-2xl bg-mist p-4 text-sm sm:grid-cols-2">
+                  {commonBadges.map((b, i) => (
+                    <li key={i} className="flex items-center gap-2">
+                      <BadgeIcon icon={b.icon} className="size-4 shrink-0 text-gold" /> {b.text}
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="rounded-2xl bg-mist p-4 text-sm text-muted">The common badges are switched off, so no box shows.</p>
+              ))}
+            {badgeMode === "common" && (
+              <p className="text-sm text-muted">
+                Change these for every product in{" "}
+                <a href="/admin/product-badges" className="underline underline-offset-4">
+                  Website edit → Product badges
+                </a>
+                .
+              </p>
+            )}
+            {badgeMode === "own" && (
+              <>
+                <p className="text-sm text-muted">Started from the common badges. Change, remove or add, just for this product.</p>
+                <BadgeList items={ownBadges} onChange={setOwnBadges} idPrefix="pb-" />
+              </>
+            )}
+            {badgeMode === "hidden" && <p className="rounded-2xl bg-mist p-4 text-sm text-muted">No badges box on this product&apos;s page.</p>}
+          </div>
         </Section>
 
         <details className="rounded-2xl bg-white p-5 sm:p-6" open={Boolean(err("slug"))}>

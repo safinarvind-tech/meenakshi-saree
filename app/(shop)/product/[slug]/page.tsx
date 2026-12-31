@@ -6,7 +6,7 @@ import { getProductBySlug, getRelatedProducts } from "@/lib/catalog";
 import { formatINR } from "@/lib/format";
 import { readDetails } from "@/lib/product-details";
 import { readOptions } from "@/lib/pricing";
-import { getCommonSeo, getProductBadges, keywordList } from "@/lib/pages";
+import { getCommonSeo, getProductBadges, keywordList, productBadges } from "@/lib/pages";
 import { BadgeIcon } from "@/components/shop/BadgeIcon";
 import { Gallery } from "@/components/shop/Gallery";
 import { AddToBag } from "@/components/shop/AddToBag";
@@ -39,8 +39,9 @@ export default function ProductPage({ params }: PageProps<"/product/[slug]">) {
 
 async function ProductContent({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const [product, seo, badges] = await Promise.all([getProductBySlug(slug), getCommonSeo(), getProductBadges()]);
+  const [product, seo, commonBadges] = await Promise.all([getProductBySlug(slug), getCommonSeo(), getProductBadges()]);
   if (!product) notFound();
+  const badges = productBadges(product.trustBadges, commonBadges); // own badges, the common ones, or none (hidden)
   const soldOut = product.status === "SOLD_OUT" || product.stock <= 0;
   // Size photos join the gallery, so choosing a size can show its photo
   const photos = [

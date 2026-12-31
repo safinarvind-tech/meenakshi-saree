@@ -351,3 +351,10 @@ export async function getProductBadges(): Promise<ProductBadge[]> {
   await connection();
   return (await read("product-badges", badgesSchema, { items: BADGES_DEFAULT })).items;
 }
+
+/** Badges for one product: its own list ([] = hidden), or the common badges when it has none of its own (null). */
+export function productBadges(own: unknown, common: ProductBadge[]): ProductBadge[] {
+  if (own == null) return common;
+  const parsed = badgesSchema.shape.items.safeParse(own);
+  return parsed.success ? parsed.data : common;
+}

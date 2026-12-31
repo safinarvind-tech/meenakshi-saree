@@ -131,6 +131,8 @@ model Product {
   options        Json           @default("{}")
   /// Products sharing this value are the same design in different colours; the shop shows them as colour swatches.
   colourGroup    String?
+  /// Badges box on this product page: empty (null) = the common badges (Admin → Product badges), [] = hidden, or its own list [{ icon, text, link }]
+  trustBadges    Json?
   images         ProductImage[]
   /// Sizes (S, M, L…) with their own stock and photo. When there are sizes, stock = the sum of the size stocks.
   sizes          ProductSize[]
