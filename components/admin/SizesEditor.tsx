@@ -64,6 +64,10 @@ export function SizesEditor({ initial, onTotal }: { initial: SizeOption[]; onTot
     update(key, { preview: URL.createObjectURL(ready) });
   }
 
+  // Names used twice (after renaming): shown in red, and the server refuses them too
+  const counts = new Map<string, number>();
+  rows.forEach((r) => counts.set(r.label.trim().toLowerCase(), (counts.get(r.label.trim().toLowerCase()) ?? 0) + 1));
+  const dupes = new Set([...counts].filter(([, n]) => n > 1).map(([k]) => k));
   const value = rows.map((r) => ({ key: r.key, label: r.label, stock: Number(r.stock) || 0, price: r.price.trim(), image: r.image ?? "" }));
   const total = value.reduce((n, r) => n + r.stock, 0);
 
@@ -72,9 +76,9 @@ export function SizesEditor({ initial, onTotal }: { initial: SizeOption[]; onTot
       <input type="hidden" name="sizesShown" value="1" />
       <input type="hidden" name="sizes" value={JSON.stringify(value)} />
       <p className="-mt-2 text-sm text-muted">
-        For kurtis, shirts and other clothes. Tap the sizes you have, then enter how many pieces of each. If a size costs more or less, type its price; leave
-        the price empty to use the selling price. A photo for a size is optional: customers see it when they pick that size. Leave empty for products without
-        sizes, like sarees.
+        For kurtis, shirts and other clothes. Tap the sizes you have, then enter how many pieces of each. Tap a size&apos;s name to rename it (for example
+        &quot;2 mullam&quot;). If a size costs more or less, type its price; leave the price empty to use the selling price. A photo for a size is optional:
+        customers see it when they pick that size. Leave empty for products without sizes, like sarees.
       </p>
 
       <div className="flex flex-wrap gap-2" role="group" aria-label="Add a size">
@@ -100,9 +104,9 @@ export function SizesEditor({ initial, onTotal }: { initial: SizeOption[]; onTot
               }
             }}
             maxLength={20}
-            placeholder="Other, e.g. 38"
+            placeholder="Other, e.g. 2 mullam"
             aria-label="Other size"
-            className="field w-32 py-1.5 text-sm"
+            className="field w-40 py-1.5 text-sm"
           />
           <button
             type="button"
@@ -129,7 +133,21 @@ export function SizesEditor({ initial, onTotal }: { initial: SizeOption[]; onTot
               const photo = r.preview ?? r.image;
               return (
                 <li key={r.key} className="flex flex-wrap items-center gap-3 p-3">
-                  <span className="grid h-11 min-w-14 place-items-center rounded-xl bg-plum px-3 font-medium text-white">{r.label}</span>
+                  <label className="flex flex-col gap-1 text-sm">
+                    <span className="sr-only">Name of this size</span>
+                    <input
+                      value={r.label}
+                      onChange={(e) => update(r.key, { label: e.target.value.slice(0, 20) })}
+                      onBlur={(e) => update(r.key, { label: e.target.value.trim().replace(/\s+/g, " ") })}
+                      size={Math.max(3, r.label.length + 1)}
+                      maxLength={20}
+                      aria-label={`Name of size ${r.label}`}
+                      title="Tap to rename, e.g. 2 mullam"
+                      className={`h-11 min-w-14 rounded-xl px-3 text-center font-medium text-white outline-none focus:ring-2 focus:ring-gold ${
+                        !r.label.trim() || dupes.has(r.label.trim().toLowerCase()) ? "bg-danger" : "bg-plum"
+                      }`}
+                    />
+                  </label>
                   <label className="flex items-center gap-2 text-sm">
                     <span className="text-muted">Stock</span>
                     <input
