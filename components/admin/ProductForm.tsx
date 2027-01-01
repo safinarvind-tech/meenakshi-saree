@@ -469,6 +469,7 @@ export function ProductForm({ product, categories, defaultCategoryId, action, co
             </F>
             <F label="Selling price (₹)" name="price" error={err("price")}>
               <input id="price" name="price" inputMode="decimal" defaultValue={rupees(product?.price)} required className="field" />
+              {sizeTotal != null && mainId && <p className="mt-1.5 text-sm text-muted">Sizes without a price of their own sell at this price.</p>}
             </F>
             <F label="Original price (₹, optional)" name="compareAtPrice" error={err("compareAtPrice")}>
               <input id="compareAtPrice" name="compareAtPrice" inputMode="decimal" defaultValue={rupees(product?.compareAtPrice)} className="field" />

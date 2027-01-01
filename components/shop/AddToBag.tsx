@@ -6,7 +6,8 @@ import { Check, ShoppingBag } from "lucide-react";
 import { useCart } from "@/lib/cart-store";
 import { needsMeasurements, optionText, priceWithOptions, type ProductOptions } from "@/lib/pricing";
 import { formatINR } from "@/lib/format";
-import type { SizeOption } from "@/lib/sizes";
+import { priceRange, sizePrice, type SizeOption } from "@/lib/sizes";
+import { SIZE_PRICE_EVENT } from "./LivePrice";
 
 /** Tells the photo gallery to show this photo (a size's own photo). */
 export const SHOW_PHOTO_EVENT = "sm:show-photo";
@@ -29,8 +30,12 @@ export function AddToBag({ product }: Props) {
   const [addOns, setAddOns] = useState<string[]>([]);
   const [added, setAdded] = useState(false);
   const soldOut = product.stock <= 0;
-  const chosen = priceWithOptions(product.price, options, blouse, addOns);
-  const price = chosen?.price ?? product.price;
+  // A size with its own price costs that; before a size is chosen, the lowest size price
+  const range = priceRange(product.price, sizes);
+  const sizesDiffer = range.max > range.min;
+  const base = chosenSize ? sizePrice(product.price, chosenSize) : range.min;
+  const chosen = priceWithOptions(base, options, blouse, addOns);
+  const price = chosen?.price ?? base;
 
   // Phones: when the main button scrolls off screen, show a fixed bar at the bottom.
   const mainButton = useRef<HTMLDivElement>(null);
@@ -62,6 +67,7 @@ export function AddToBag({ product }: Props) {
   function pickSize(z: SizeOption) {
     setSize(z.label);
     setSizeError(false);
+    window.dispatchEvent(new CustomEvent(SIZE_PRICE_EVENT, { detail: sizePrice(product.price, z) }));
     setAdded(false);
     if (z.image) window.dispatchEvent(new CustomEvent(SHOW_PHOTO_EVENT, { detail: z.image }));
   }
@@ -92,9 +98,7 @@ export function AddToBag({ product }: Props) {
     <div className="space-y-6">
       {sizes.length > 0 && (
         <fieldset ref={sizeBox}>
-          <legend className="mb-3 font-serif text-lg text-plum">
-            Size{size ? <span className="font-sans text-base text-ink">: {size}</span> : null}
-          </legend>
+          <legend className="mb-3 font-serif text-lg text-plum">Size{size ? <span className="font-sans text-base text-ink">: {size}</span> : null}</legend>
           <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Size">
             {sizes.map((z) => {
               const out = z.stock <= 0;
@@ -113,6 +117,7 @@ export function AddToBag({ product }: Props) {
                   } disabled:cursor-not-allowed disabled:text-muted disabled:line-through disabled:opacity-50`}
                 >
                   {z.label}
+                  {sizesDiffer && <span className={`block text-xs ${on ? "text-white/85" : "text-muted"}`}>{formatINR(sizePrice(product.price, z))}</span>}
                 </button>
               );
             })}
@@ -182,7 +187,7 @@ export function AddToBag({ product }: Props) {
       <div ref={mainButton} className="flex flex-col gap-3 sm:flex-row">
         <button type="button" onClick={handleAdd} disabled={soldOut} className="btn-primary flex-1 py-4 text-base">
           {added ? <Check className="size-5" /> : <ShoppingBag className="size-5" strokeWidth={1.6} />}
-          {soldOut ? "Sold out" : added ? "Added to bag" : `Add to bag · ${formatINR(price)}`}
+          {soldOut ? "Sold out" : added ? "Added to bag" : `Add to bag · ${sizesDiffer && !chosenSize ? "from " : ""}${formatINR(price)}`}
         </button>
         {added && (
           <Link href="/cart" className="btn-gold py-4 text-base">
@@ -205,7 +210,10 @@ export function AddToBag({ product }: Props) {
         >
           <span className="min-w-0 flex-1">
             <span className="block truncate text-sm text-muted">{product.name}</span>
-            <span className="block font-medium">{formatINR(price)}</span>
+            <span className="block font-medium">
+              {sizesDiffer && !chosenSize ? "From " : ""}
+              {formatINR(price)}
+            </span>
           </span>
           {added ? (
             <Link href="/cart" tabIndex={showBar ? 0 : -1} className="btn-gold shrink-0 px-5">

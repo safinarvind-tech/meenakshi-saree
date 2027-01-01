@@ -166,6 +166,21 @@ const sizesSchema = z
       key: z.string().regex(/^[\w-]{1,40}$/),
       label: z.string().trim().min(1, "Every size needs a name.").max(20, "Keep size names under 20 characters."),
       stock: z.number().int().min(0, "Size stock can't be negative.").max(100000),
+      // Rupees as typed; empty = the product's selling price. Stored in paise.
+      price: z
+        .string()
+        .trim()
+        .max(12)
+        .default("")
+        .transform((v, ctx) => {
+          if (v === "") return null;
+          const paise = rupeesToPaise(v);
+          if (!Number.isFinite(paise) || paise < 100 || paise > 10_000_000_00) {
+            ctx.addIssue({ code: "custom", message: "A size price must be between ₹1 and ₹1,00,00,000, or left empty." });
+            return z.NEVER;
+          }
+          return paise;
+        }),
       image: z.string().max(500),
     }),
   )
@@ -200,7 +215,7 @@ async function saveSizes(productId: string, rows: SizeRow[], formData: FormData)
   const old = await db.productSize.findMany({ where: { productId } });
   const oldImages = new Set(old.map((z) => z.image).filter(Boolean));
   const uploaded: string[] = [];
-  const final: { label: string; stock: number; image: string | null; sortOrder: number }[] = [];
+  const final: { label: string; stock: number; price: number | null; image: string | null; sortOrder: number }[] = [];
   try {
     for (const [i, r] of rows.entries()) {
       const file = formData.get(`sizeImage:${r.key}`);
@@ -211,7 +226,7 @@ async function saveSizes(productId: string, rows: SizeRow[], formData: FormData)
       } else if (r.image && oldImages.has(r.image)) {
         image = r.image; // only a photo this product already had, never a link typed into the form
       }
-      final.push({ label: r.label, stock: r.stock, image, sortOrder: i });
+      final.push({ label: r.label, stock: r.stock, price: r.price, image, sortOrder: i });
     }
     await db.$transaction(async (tx) => {
       await tx.productSize.deleteMany({ where: { productId, label: { notIn: final.map((f) => f.label) } } });
@@ -219,7 +234,7 @@ async function saveSizes(productId: string, rows: SizeRow[], formData: FormData)
         await tx.productSize.upsert({
           where: { productId_label: { productId, label: f.label } },
           create: { productId, ...f },
-          update: { stock: f.stock, image: f.image, sortOrder: f.sortOrder },
+          update: { stock: f.stock, price: f.price, image: f.image, sortOrder: f.sortOrder },
         });
       }
       if (final.length > 0) await tx.product.update({ where: { id: productId }, data: { stock: final.reduce((n, f) => n + f.stock, 0) } });

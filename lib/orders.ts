@@ -2,6 +2,7 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { evaluateCoupon } from "@/lib/coupons";
 import { priceWithOptions, readOptions, shippingFor } from "@/lib/pricing";
+import { sizePrice } from "@/lib/sizes";
 import type { PaymentMethod } from "@/generated/prisma/client";
 
 export const INDIAN_STATES = [
@@ -85,7 +86,7 @@ export async function priceCart(lines: CartLine[], couponCode?: string) {
     where: { id: { in: lines.map((l) => l.productId) }, status: "ACTIVE" },
     include: {
       images: { orderBy: { sortOrder: "asc" }, take: 1 },
-      sizes: { select: { label: true, image: true } },
+      sizes: { select: { label: true, image: true, price: true } },
       category: { select: { name: true, parent: { select: { name: true } } } },
     },
   });
@@ -93,11 +94,12 @@ export async function priceCart(lines: CartLine[], couponCode?: string) {
   const priced = lines.map((l) => {
     const p = byId.get(l.productId);
     if (!p) throw new CheckoutError("One of the sarees in your bag is no longer available. Please remove it and try again.");
-    const chosen = priceWithOptions(p.price, readOptions(p.options), l.blouse, l.addOns);
-    if (!chosen) throw new CheckoutError(`The options for “${p.name}” have changed. Please remove it from your bag and add it again.`);
     // Products with sizes need one of their sizes; products without sizes take none
     const size = p.sizes.length > 0 ? p.sizes.find((z) => z.label === l.size) : undefined;
     if (p.sizes.length > 0 && !size) throw new CheckoutError(`Please choose a size for “${p.name}”: remove it from your bag and add it again with a size.`);
+    // A size with its own price costs that; blouse and add-on prices come on top
+    const chosen = priceWithOptions(sizePrice(p.price, size), readOptions(p.options), l.blouse, l.addOns);
+    if (!chosen) throw new CheckoutError(`The options for “${p.name}” have changed. Please remove it from your bag and add it again.`);
     const category = p.category ? [p.category.parent?.name, p.category.name].filter(Boolean).join(" · ") : null;
     return { line: l, product: p, size, category, blouse: chosen.blouse, addOns: chosen.addOns, unit: chosen.price };
   });
@@ -211,7 +213,8 @@ export async function cancelOrder(orderId: string, reason?: string) {
     for (const item of order.items) {
       if (item.productId) {
         await tx.product.updateMany({ where: { id: item.productId }, data: { stock: { increment: item.quantity } } });
-        if (item.size) await tx.productSize.updateMany({ where: { productId: item.productId, label: item.size }, data: { stock: { increment: item.quantity } } });
+        if (item.size)
+          await tx.productSize.updateMany({ where: { productId: item.productId, label: item.size }, data: { stock: { increment: item.quantity } } });
       }
     }
     if (order.couponCode) {

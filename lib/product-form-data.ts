@@ -26,7 +26,11 @@ export async function getProductFormData(product?: { id: string; colourGroup: st
       select: { id: true, title: true, visible: true, productIds: true },
     }),
     product
-      ? db.productSize.findMany({ where: { productId: product.id }, orderBy: { sortOrder: "asc" }, select: { label: true, stock: true, image: true } })
+      ? db.productSize.findMany({
+          where: { productId: product.id },
+          orderBy: { sortOrder: "asc" },
+          select: { label: true, stock: true, image: true, price: true },
+        })
       : Promise.resolve([]),
     getProductBadges(),
   ]);

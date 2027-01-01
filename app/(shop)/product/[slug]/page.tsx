@@ -3,13 +3,14 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { getProductBySlug, getRelatedProducts } from "@/lib/catalog";
-import { formatINR } from "@/lib/format";
 import { readDetails } from "@/lib/product-details";
 import { readOptions } from "@/lib/pricing";
 import { getCommonSeo, getProductBadges, keywordList, productBadges } from "@/lib/pages";
 import { BadgeIcon } from "@/components/shop/BadgeIcon";
 import { Gallery } from "@/components/shop/Gallery";
 import { AddToBag } from "@/components/shop/AddToBag";
+import { LivePrice } from "@/components/shop/LivePrice";
+import { priceRange } from "@/lib/sizes";
 import { ProductCard, ProductGridSkeleton } from "@/components/shop/ProductCard";
 
 export async function generateMetadata({ params }: PageProps<"/product/[slug]">): Promise<Metadata> {
@@ -99,17 +100,7 @@ async function ProductContent({ params }: { params: Promise<{ slug: string }> })
         <div>
           {product.badge && <span className="rounded-full bg-plum px-3 py-1.5 text-xs text-white">{product.badge}</span>}
           <h1 className="h-display mt-3 text-3xl leading-tight sm:mt-4 sm:text-4xl">{product.name}</h1>
-          <div className="mt-4 flex flex-wrap items-baseline gap-x-3 gap-y-1 sm:mt-5">
-            <span className="text-3xl font-medium">{formatINR(product.price)}</span>
-            {product.compareAtPrice && product.compareAtPrice > product.price && (
-              <>
-                <s className="text-lg text-muted">{formatINR(product.compareAtPrice)}</s>
-                <span className="rounded-full bg-success px-2.5 py-1 text-sm font-medium text-white">
-                  {Math.round((1 - product.price / product.compareAtPrice) * 100)}% off
-                </span>
-              </>
-            )}
-          </div>
+          <LivePrice {...priceRange(product.price, product.sizes)} compareAt={product.compareAtPrice} />
           <p className="mt-1 text-sm text-muted">Inclusive of all taxes</p>
 
           {product.description && <p className="mt-6 leading-relaxed whitespace-pre-line text-ink/85">{product.description}</p>}

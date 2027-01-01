@@ -238,13 +238,15 @@ model Order {
   @@index([phone])
 }
 
-/// One size of a product (S, M, L, XL…), with its own stock and an optional photo.
+/// One size of a product (S, M, L, XL…), with its own stock, an optional price of its own and an optional photo.
 model ProductSize {
   id        String  @id @default(cuid())
   productId String
   product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
   label     String
   stock     Int     @default(0)
+  /// Price of this size in paise; empty = the product's selling price
+  price     Int?
   image     String?
   sortOrder Int     @default(0)
 

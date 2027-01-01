@@ -9,6 +9,8 @@ type Row = {
   key: string;
   label: string;
   stock: string;
+  /** Price in rupees as typed; empty = the product's selling price */
+  price: string;
   /** Photo already saved for this size */
   image: string | null;
   /** Preview of a newly chosen photo */
@@ -20,11 +22,20 @@ const newKey = () => `s${Date.now().toString(36)}${counter++}`;
 const sortRows = (rows: Row[]) => [...rows].sort((a, b) => sizeRank(a.label) - sizeRank(b.label));
 
 /**
- * Sizes for a product (S, M, L, XL…): each with its own stock and an optional photo.
+ * Sizes for a product (S, M, L, XL…): each with its own stock, an optional price of its own and an optional photo.
  * Sends "sizes" as JSON plus one file field per new photo ("sizeImage:<key>"); the server checks everything again.
  */
 export function SizesEditor({ initial, onTotal }: { initial: SizeOption[]; onTotal: (total: number | null) => void }) {
-  const [rows, setRows] = useState<Row[]>(() => initial.map((z) => ({ key: newKey(), label: z.label, stock: String(z.stock), image: z.image, preview: null })));
+  const [rows, setRows] = useState<Row[]>(() =>
+    initial.map((z) => ({
+      key: newKey(),
+      label: z.label,
+      stock: String(z.stock),
+      price: z.price == null ? "" : String(z.price / 100),
+      image: z.image,
+      preview: null,
+    })),
+  );
   const [own, setOwn] = useState("");
   const [note, setNote] = useState("");
 
@@ -39,7 +50,7 @@ export function SizesEditor({ initial, onTotal }: { initial: SizeOption[]; onTot
     if (has(label)) return setNote(`${label} is already added.`);
     if (rows.length >= MAX_SIZES) return setNote(`Up to ${MAX_SIZES} sizes.`);
     setNote("");
-    commit(sortRows([...rows, { key: newKey(), label, stock: "1", image: null, preview: null }]));
+    commit(sortRows([...rows, { key: newKey(), label, stock: "1", price: "", image: null, preview: null }]));
   };
   const update = (key: string, change: Partial<Row>) => commit(rows.map((r) => (r.key === key ? { ...r, ...change } : r)));
 
@@ -53,7 +64,7 @@ export function SizesEditor({ initial, onTotal }: { initial: SizeOption[]; onTot
     update(key, { preview: URL.createObjectURL(ready) });
   }
 
-  const value = rows.map((r) => ({ key: r.key, label: r.label, stock: Number(r.stock) || 0, image: r.image ?? "" }));
+  const value = rows.map((r) => ({ key: r.key, label: r.label, stock: Number(r.stock) || 0, price: r.price.trim(), image: r.image ?? "" }));
   const total = value.reduce((n, r) => n + r.stock, 0);
 
   return (
@@ -61,8 +72,9 @@ export function SizesEditor({ initial, onTotal }: { initial: SizeOption[]; onTot
       <input type="hidden" name="sizesShown" value="1" />
       <input type="hidden" name="sizes" value={JSON.stringify(value)} />
       <p className="-mt-2 text-sm text-muted">
-        For kurtis, shirts and other clothes. Tap the sizes you have, then enter how many pieces of each. A photo for a size is optional: customers see it when
-        they pick that size. Leave empty for products without sizes, like sarees.
+        For kurtis, shirts and other clothes. Tap the sizes you have, then enter how many pieces of each. If a size costs more or less, type its price; leave
+        the price empty to use the selling price. A photo for a size is optional: customers see it when they pick that size. Leave empty for products without
+        sizes, like sarees.
       </p>
 
       <div className="flex flex-wrap gap-2" role="group" aria-label="Add a size">
@@ -128,6 +140,17 @@ export function SizesEditor({ initial, onTotal }: { initial: SizeOption[]; onTot
                       className={`field w-20 py-2 ${(Number(r.stock) || 0) === 0 ? "border-amber-400 bg-amber-50" : ""}`}
                     />
                     {(Number(r.stock) || 0) === 0 && <span className="text-xs font-medium text-amber-700">Sold out</span>}
+                  </label>
+                  <label className="flex items-center gap-2 text-sm">
+                    <span className="text-muted">Price ₹</span>
+                    <input
+                      value={r.price}
+                      onChange={(e) => update(r.key, { price: e.target.value.replace(/[^\d.]/g, "").slice(0, 9) })}
+                      inputMode="decimal"
+                      placeholder="Same"
+                      aria-label={`Price of size ${r.label} in rupees (empty = selling price)`}
+                      className="field w-28 py-2"
+                    />
                   </label>
                   <div className="flex items-center gap-2">
                     {photo && (

@@ -245,7 +245,7 @@ async function cachedProduct(slug: string) {
     where: { slug, status: SHOWN },
     include: {
       images: { orderBy: { sortOrder: "asc" } },
-      sizes: { orderBy: { sortOrder: "asc" }, select: { label: true, stock: true, image: true } },
+      sizes: { orderBy: { sortOrder: "asc" }, select: { label: true, stock: true, image: true, price: true } },
       category: true,
     },
   });
