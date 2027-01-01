@@ -12,13 +12,7 @@ type Banner = {
   phoneImage: string | null;
 };
 
-export function BannerForm({
-  banner,
-  action,
-}: {
-  banner?: Banner;
-  action: (prev: BannerState, fd: FormData) => Promise<BannerState>;
-}) {
+export function BannerForm({ banner, action }: { banner?: Banner; action: (prev: BannerState, fd: FormData) => Promise<BannerState> }) {
   const [state, formAction, pending] = useActionState(action, {});
   const [kind, setKind] = useState(banner?.kind ?? "PHOTO");
   const form = useRef<HTMLFormElement>(null);
@@ -83,7 +77,9 @@ export function BannerForm({
         <label className="block">
           <span className="label">{banner?.phoneImage ? "Replace phone photo" : "Phone photo (optional)"}</span>
           <input name="phoneImage" type="file" accept="image/jpeg,image/png,image/webp,image/avif" className="field py-2 text-sm" />
-          <span className="mt-1 block text-xs text-muted">Tall photo, best at 1080 × 1350. Used on phones.</span>
+          <span className="mt-1 block text-xs text-muted">
+            Tall photo, best at 1080 × 1350. Used on phones. Recommended for posters with words on them: without it, phones show the wide poster small.
+          </span>
         </label>
       </div>
       {banner?.phoneImage && (
@@ -95,9 +91,15 @@ export function BannerForm({
         <button className="btn-primary px-5 py-2.5 text-sm" disabled={pending}>
           {pending ? "Saving…" : banner ? "Save changes" : "Add banner"}
         </button>
-        {state.error && <span role="alert" className="text-sm text-danger">{state.error}</span>}
+        {state.error && (
+          <span role="alert" className="text-sm text-danger">
+            {state.error}
+          </span>
+        )}
         {state.ok && !pending && (
-          <span role="status" className="text-sm text-emerald-700">{banner ? "Saved." : "Added. Press “Show on homepage” below to use it."}</span>
+          <span role="status" className="text-sm text-emerald-700">
+            {banner ? "Saved." : "Added. Press “Show on homepage” below to use it."}
+          </span>
         )}
       </div>
     </form>
