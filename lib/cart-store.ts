@@ -43,7 +43,7 @@ export const useCart = create<CartState>()(
               items: state.items.map((i) => (i.key === key ? { ...i, quantity: Math.min(i.quantity + item.quantity, i.maxQuantity) } : i)),
             };
           }
-          return { items: [...state.items, { ...item, key }] };
+          return { items: [...state.items, { ...item, key, quantity: Math.max(1, Math.min(item.quantity, item.maxQuantity)) }] };
         }),
       setQuantity: (key, quantity) =>
         set((state) => ({

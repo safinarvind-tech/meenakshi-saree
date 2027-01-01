@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { Check, ShoppingBag } from "lucide-react";
+import { Check, Minus, Plus, ShoppingBag } from "lucide-react";
 import { useCart } from "@/lib/cart-store";
 import { needsMeasurements, optionText, priceWithOptions, type ProductOptions } from "@/lib/pricing";
 import { formatINR } from "@/lib/format";
@@ -29,6 +29,14 @@ export function AddToBag({ product }: Props) {
   const available = chosenSize ? chosenSize.stock : product.stock;
   const [addOns, setAddOns] = useState<string[]>([]);
   const [added, setAdded] = useState(false);
+  // How many to add: − / + or typed. Kept between 1 and the pieces in stock (of the chosen size).
+  const [qtyText, setQtyText] = useState("1");
+  const maxQty = Math.max(1, available);
+  const qty = Math.min(Math.max(1, Number(qtyText) || 1), maxQty);
+  const setQty = (n: number) => {
+    setQtyText(String(Math.min(Math.max(1, n), maxQty)));
+    setAdded(false);
+  };
   const soldOut = product.stock <= 0;
   // A size with its own price costs that; before a size is chosen, the lowest size price
   const range = priceRange(product.price, sizes);
@@ -67,6 +75,7 @@ export function AddToBag({ product }: Props) {
   function pickSize(z: SizeOption) {
     setSize(z.label);
     setSizeError(false);
+    setQtyText((t) => String(Math.min(Math.max(1, Number(t) || 1), Math.max(1, z.stock)))); // not more than this size has
     window.dispatchEvent(new CustomEvent(SIZE_PRICE_EVENT, { detail: sizePrice(product.price, z) }));
     setAdded(false);
     if (z.image) window.dispatchEvent(new CustomEvent(SHOW_PHOTO_EVENT, { detail: z.image }));
@@ -88,7 +97,7 @@ export function AddToBag({ product }: Props) {
       blouse,
       addOns,
       optionText: [chosenSize ? `Size ${chosenSize.label}` : "", chosen ? optionText(chosen.blouse, chosen.addOns) : ""].filter(Boolean).join(" · "),
-      quantity: 1,
+      quantity: qty,
       maxQuantity: available,
     });
     setAdded(true);
@@ -185,10 +194,45 @@ export function AddToBag({ product }: Props) {
       )}
 
       <div ref={mainButton} className="flex flex-col gap-3 sm:flex-row">
-        <button type="button" onClick={handleAdd} disabled={soldOut} className="btn-primary flex-1 py-4 text-base">
-          {added ? <Check className="size-5" /> : <ShoppingBag className="size-5" strokeWidth={1.6} />}
-          {soldOut ? "Sold out" : added ? "Added to bag" : `Add to bag · ${sizesDiffer && !chosenSize ? "from " : ""}${formatINR(price)}`}
-        </button>
+        <div className="flex flex-1 gap-3">
+          {!soldOut && (
+            <div className="flex h-14 shrink-0 items-center rounded-lg border border-line bg-white" role="group" aria-label="Quantity">
+              <button
+                type="button"
+                onClick={() => setQty(qty - 1)}
+                disabled={qty <= 1}
+                aria-label="One less"
+                className="grid h-full w-10 cursor-pointer place-items-center text-ink sm:w-12 hover:text-plum disabled:cursor-not-allowed disabled:opacity-30"
+              >
+                <Minus className="size-4" />
+              </button>
+              <input
+                value={qtyText}
+                onChange={(e) => {
+                  setQtyText(e.target.value.replace(/\D/g, "").slice(0, 4));
+                  setAdded(false);
+                }}
+                onBlur={() => setQty(Number(qtyText) || 1)}
+                inputMode="numeric"
+                aria-label="Quantity"
+                className="h-full w-11 border-x border-line bg-transparent sm:w-12 text-center text-lg outline-none focus:bg-mist"
+              />
+              <button
+                type="button"
+                onClick={() => setQty(qty + 1)}
+                disabled={qty >= maxQty}
+                aria-label="One more"
+                className="grid h-full w-10 cursor-pointer place-items-center text-ink sm:w-12 hover:text-plum disabled:cursor-not-allowed disabled:opacity-30"
+              >
+                <Plus className="size-4" />
+              </button>
+            </div>
+          )}
+          <button type="button" onClick={handleAdd} disabled={soldOut} className="btn-primary flex-1 px-4 py-4 text-base whitespace-nowrap sm:px-6">
+            {added ? <Check className="size-5" /> : <ShoppingBag className="size-5" strokeWidth={1.6} />}
+            {soldOut ? "Sold out" : added ? "Added to bag" : `Add to bag · ${sizesDiffer && !chosenSize ? "from " : ""}${formatINR(price * qty)}`}
+          </button>
+        </div>
         {added && (
           <Link href="/cart" className="btn-gold py-4 text-base">
             View bag & checkout
